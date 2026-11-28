@@ -229,7 +229,7 @@ final class EggLuck {
 				. '<td data-label="' . esc_attr( $t['col_90'] ) . '">' . esc_html( self::count( $r['need'][1], $t, $loc ) ) . '</td></tr>';
 		}
 		$out = '<h2 class="wp-block-heading" id="every-egg">' . esc_html__( 'Eggs needed for every egg', 'rbx-tools' ) . '</h2>'
-			. '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Biome eggs by spawn chance', 'rbx-tools' ) . '</caption><thead><tr>'
+			. '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Biome eggs', 'rbx-tools' ) . '</caption><thead><tr>'
 			. '<th scope="col">' . esc_html( $t['col_egg'] ) . '</th><th scope="col">' . esc_html( $t['col_biome'] ) . '</th><th scope="col">' . esc_html( $t['col_each'] ) . '</th><th scope="col">' . esc_html( $t['col_50'] ) . '</th><th scope="col">' . esc_html( $t['col_90'] ) . '</th>'
 			. '</tr></thead><tbody>' . $rows . '</tbody></table></div>';
 		if ( $data['muts'] ) {
@@ -243,7 +243,7 @@ final class EggLuck {
 					. '<td data-label="' . esc_attr( $t['col_h90'] ) . '">' . esc_html( self::fill( $t['hatches_n'], Number::format( (float) $r['need'][1], 'int', $loc ) ) ) . '</td></tr>';
 			}
 			$out .= '<h2 class="wp-block-heading" id="mutation-odds">' . esc_html__( 'Hatches needed for each colour mutation', 'rbx-tools' ) . '</h2>'
-				. '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Colour mutations rolled at the hatch', 'rbx-tools' ) . '</caption><thead><tr>'
+				. '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Colour mutations', 'rbx-tools' ) . '</caption><thead><tr>'
 				. '<th scope="col">' . esc_html__( 'Mutation', 'rbx-tools' ) . '</th><th scope="col">' . esc_html( $t['col_mult'] ) . '</th><th scope="col">' . esc_html( $t['col_hatch'] ) . '</th><th scope="col">' . esc_html( $t['col_h50'] ) . '</th><th scope="col">' . esc_html( $t['col_h90'] ) . '</th>'
 				. '</tr></thead><tbody>' . $mrows . '</tbody></table></div>';
 		}
