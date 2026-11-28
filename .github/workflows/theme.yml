@@ -47,6 +47,8 @@ jobs:
         run: node --test modules/rbx-tools/tests/collection.test.mjs
       - name: Fisch "What can I catch here" PHP/JS twins match the fish data
         run: python3 modules/rbx-tools/tests/catch-make-vectors.py "$RUNNER_TEMP/catch-vectors.json" && php modules/rbx-tools/tests/catch.test.php "$RUNNER_TEMP/catch-vectors.json" && CATCH_VECTORS="$RUNNER_TEMP/catch-vectors.json" node --test modules/rbx-tools/tests/catch.test.mjs
+      - name: Fisch rod picker PHP/JS twins match the rod data
+        run: python3 modules/rbx-tools/tests/rods-make-vectors.py "$RUNNER_TEMP/rods-vectors.json" && php modules/rbx-tools/tests/rods.test.php "$RUNNER_TEMP/rods-vectors.json" && RODS_VECTORS="$RUNNER_TEMP/rods-vectors.json" node --test modules/rbx-tools/tests/rods.test.mjs
       - name: Report form personal-data check
         run: php modules/rbx-data/tests/report-pii.test.php
       - name: Players confirm vote rule

@@ -254,6 +254,10 @@
     "title": "Fisch Bestiary Tracker: Fish Left at Every Spot | UpdateOtter",
     "description": "Tick the Fisch fish you have caught and see which are left at every spot, with the bait, weather and season each needs. Saved in your browser, no login."
   },
+  "fisch/rods": {
+    "title": "Fisch Rod Picker: Best Rod for Your C$ & All Rod Stats | UpdateOtter",
+    "description": "Enter your C$ and goal (luck, lure speed, max kg, easy reeling) to see the best Fisch rod you can buy now, the next one to save for, and every rod's stats."
+  },
   "fisch/fish": {
     "title": "Fisch Fish List: Most Valuable Fish, Value per kg & Spots | UpdateOtter",
     "description": "The most valuable Fisch fish worked out at their average weight, then every fish with its C$ per kg, weight, spot, bait, time of day, weather and season."

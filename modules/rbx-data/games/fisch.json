@@ -29,6 +29,7 @@
     "what-can-i-catch",
     "bestiary-tracker",
     "fish",
+    "rods",
     "mutations",
     "codes"
   ],
@@ -50,6 +51,11 @@
       "label__en": "Fish",
       "type": "list",
       "entity": "FSH"
+    },
+    "rods": {
+      "label__en": "Rods",
+      "type": "list",
+      "entity": "ROD"
     },
     "mutations": {
       "label__en": "Mutations",
@@ -152,6 +158,95 @@
           "display_format": "decimal(0)",
           "list": true,
           "compare": true
+        }
+      }
+    },
+    "ROD": {
+      "tab": "rods",
+      "label__en": "Rod",
+      "plural__en": "Rods",
+      "named": true,
+      "page": false,
+      "_decision": "2026-11-28 Batch C (Ali approved all 8 ideas, 2026-11-28): rods feed the rod picker and the money spots tool. No rod pages (page:false), so no thin pages. Seeded by gag-seo/fisch-rods-build.py from the wiki rod tables and each rod page; a stat the two disagree on is left empty (TBA) and named in wiki_disagree.",
+      "fields": {
+        "obtain": {
+          "type": "enum",
+          "enum": [
+            "free",
+            "buy",
+            "merchant",
+            "craft",
+            "unlock",
+            "event",
+            "code",
+            "robux"
+          ],
+          "label__en": "How you get it",
+          "list": true,
+          "facet": true
+        },
+        "cost_cs": {
+          "type": "decimal",
+          "label__en": "Price (C$)",
+          "display_format": "abbr",
+          "list": true,
+          "compare": true
+        },
+        "location_ids": {
+          "type": "ref_list",
+          "target": "LOC",
+          "label__en": "Where to get it",
+          "list": true
+        },
+        "lure_speed_pct": {
+          "type": "decimal",
+          "label__en": "Lure speed (%)",
+          "display_format": "decimal(0)",
+          "list": true,
+          "compare": true
+        },
+        "luck_pct": {
+          "type": "decimal",
+          "label__en": "Luck (%)",
+          "display_format": "decimal(0)",
+          "list": true,
+          "compare": true
+        },
+        "control": {
+          "type": "decimal",
+          "label__en": "Control",
+          "display_format": "decimal(3)",
+          "list": true,
+          "compare": true
+        },
+        "resilience_pct": {
+          "type": "decimal",
+          "label__en": "Resilience (%)",
+          "display_format": "decimal(0)",
+          "list": true,
+          "compare": true
+        },
+        "max_kg": {
+          "type": "decimal",
+          "label__en": "Max kg",
+          "display_format": "abbr",
+          "list": true,
+          "compare": true
+        },
+        "max_kg_unlimited": {
+          "type": "bool",
+          "label__en": "No max kg limit",
+          "list": true
+        },
+        "wiki_disagree": {
+          "type": "string_list",
+          "label__en": "Wiki pages disagree on",
+          "internal": true
+        },
+        "wiki_revision": {
+          "type": "string",
+          "label__en": "Wiki revision used",
+          "internal": true
         }
       }
     },
