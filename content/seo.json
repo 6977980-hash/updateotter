@@ -35,6 +35,10 @@
     "title": "Steal an Egg Egg Luck Calculator: Eggs for a 90% Chance | UpdateOtter",
     "description": "How many eggs you check in Steal an Egg before the pet you want spawns: 50%, 90% and 99% odds for every biome egg, with Golden and Rainbow rolls."
   },
+  "steal-an-egg/collection-tracker": {
+    "title": "Steal an Egg Pet Collection Tracker: Pets Left in Every Biome | UpdateOtter",
+    "description": "Tick the Steal an Egg pets you own and see what is left in every biome, where each missing pet comes from and the easiest ones to get next. No login."
+  },
   "steal-an-egg/checked-numbers": {
     "title": "Steal an Egg Checked Numbers: Pet Count, Golden Multiplier & Sources | UpdateOtter",
     "description": "Why Steal an Egg guides disagree on the pet count, Golden and Silver multipliers and the best pet: the value we use, its source and the date we last checked it."
@@ -245,6 +249,10 @@
   "fisch/what-can-i-catch": {
     "title": "What Can I Catch in Fisch? Fish Finder by Spot & Weather | UpdateOtter",
     "description": "Pick your Fisch fishing spot, time of day, weather and season to see every fish that can bite right now, the most valuable first, with the bait it needs."
+  },
+  "fisch/bestiary-tracker": {
+    "title": "Fisch Bestiary Tracker: Fish Left at Every Spot | UpdateOtter",
+    "description": "Tick the Fisch fish you have caught and see which are left at every spot, with the bait, weather and season each needs. Saved in your browser, no login."
   },
   "fisch/fish": {
     "title": "Fisch Fish List: Most Valuable Fish, Value per kg & Spots | UpdateOtter",
