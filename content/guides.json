@@ -17,7 +17,7 @@
       {
         "slug": "winter-event",
         "label": "Winter event guide",
-        "summary": "Frozen Awakening times, the limited-time winter biome, its eggs and the best event pets, plus Christmas news",
+        "summary": "Frozen Awakening times, the limited-time winter biome, its eggs and the best event pets",
         "queue": true,
         "_hold": "Skeleton (2026-11-21). Event guide, not part of the weekly queue: never set reviewed_by here. To publish, fill the page (no rbx-todo left), remove queue and _hold, drop noindex in content/seo.json and bump publish in content/launch.json. See gag-seo/updates/PLAYBOOK.md section 6.",
         "facts": [
