@@ -41,6 +41,8 @@ jobs:
         run: node --test modules/rbx-tools/tests/compare.test.mjs
       - name: Time to goal rules
         run: node --test modules/rbx-tools/tests/goal.test.mjs
+      - name: Egg luck rules
+        run: node --test modules/rbx-tools/tests/egg-luck.test.mjs
       - name: Fisch "What can I catch here" PHP/JS twins match the fish data
         run: python3 modules/rbx-tools/tests/catch-make-vectors.py "$RUNNER_TEMP/catch-vectors.json" && php modules/rbx-tools/tests/catch.test.php "$RUNNER_TEMP/catch-vectors.json" && CATCH_VECTORS="$RUNNER_TEMP/catch-vectors.json" node --test modules/rbx-tools/tests/catch.test.mjs
       - name: Report form personal-data check
