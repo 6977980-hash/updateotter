@@ -27,6 +27,7 @@
   "menu_order": [
     "calculator",
     "what-can-i-catch",
+    "money-spots",
     "bestiary-tracker",
     "fish",
     "rods",
@@ -41,6 +42,10 @@
     },
     "what-can-i-catch": {
       "label__en": "What can I catch",
+      "type": "page"
+    },
+    "money-spots": {
+      "label__en": "Money spots",
       "type": "page"
     },
     "bestiary-tracker": {

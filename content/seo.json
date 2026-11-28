@@ -250,6 +250,10 @@
     "title": "What Can I Catch in Fisch? Fish Finder by Spot & Weather | UpdateOtter",
     "description": "Pick your Fisch fishing spot, time of day, weather and season to see every fish that can bite right now, the most valuable first, with the bait it needs."
   },
+  "fisch/money-spots": {
+    "title": "Fisch Money Spots: Where to Make Money With Your Rod | UpdateOtter",
+    "description": "Pick your Fisch rod to see which fishing spots pay best for it: average value of your everyday catch, the best fish there, and the fish too heavy for your rod."
+  },
   "fisch/bestiary-tracker": {
     "title": "Fisch Bestiary Tracker: Fish Left at Every Spot | UpdateOtter",
     "description": "Tick the Fisch fish you have caught and see which are left at every spot, with the bait, weather and season each needs. Saved in your browser, no login."
