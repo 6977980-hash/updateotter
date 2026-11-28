@@ -51,6 +51,7 @@ KIND_GAME = {
         'calculator': ('Calculator', 'Fish sell value from weight and mutation'),
         'what-can-i-catch': ('Fish Finder', 'What can bite at your spot right now'),
         'bestiary-tracker': ('Bestiary Tracker', 'Tick the fish you caught, see what is left'),
+        'money-spots': ('Money Spots', 'Where your rod earns the most C$'),
         'rods': ('Rod Picker', 'The best rod for your C$ and your goal'),
         'fish': ('Fish List', 'The most valuable fish and where to catch them'),
         'mutations': ('Mutations', 'Every multiplier and what it adds'),
