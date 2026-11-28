@@ -31,6 +31,7 @@ KIND = {
     'pet-compare': ('Pet Compare', 'Any two or three pets side by side'),
     'time-to-goal': ('Time to Goal', 'How long to your Cash goal, and how to go faster'),
     'egg-luck': ('Egg Luck Calculator', 'How many eggs for the pet you want'),
+    'checked-numbers': ('Checked Numbers', 'Our value, its source and when we checked it'),
     'codes': ('Codes', 'When we last checked and what really works'),
     'eggs': ('Eggs List', 'Every egg with hatch time, zone and pets'),
     'pets': ('Pets List', 'Every pet by rarity, with base income'),
