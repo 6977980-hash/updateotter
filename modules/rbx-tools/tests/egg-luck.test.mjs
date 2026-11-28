@@ -1,0 +1,46 @@
+// Egg luck rules (egg-luck.js; EggLuck.php is its twin and is checked against it in the browser).
+// Run: node --test modules/rbx-tools/tests/egg-luck.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawns, after, compute, oneIn, count } from '../assets/js/egg-luck.js';
+
+const t = { one_in_pct: '1 in %1$s (%2$s)', egg_one: '1 egg', eggs_n: '%s eggs', never: 'Never', unknown: 'Unknown' };
+
+test( 'spawns(): smallest egg count that reaches the chance', () => {
+	assert.equal( spawns( 1 / 450, 0.5 ), 312 );
+	assert.equal( spawns( 1 / 450, 0.9 ), 1036 );
+	assert.equal( spawns( 1 / 450, 0.99 ), 2071 );
+	assert.equal( spawns( 0.5, 0.5 ), 1 );
+	assert.equal( spawns( 0.5, 0.75 ), 2 );
+	assert.equal( spawns( 1, 0.99 ), 1 );
+	assert.equal( spawns( 0, 0.5 ), null );
+	// Every answer really reaches the line, and one egg fewer does not.
+	for ( const p of [ 0.34, 0.04, 0.0057, 0.0002, 0.0000224 ] ) {
+		for ( const target of [ 0.5, 0.9, 0.99 ] ) {
+			const n = spawns( p, target );
+			assert.ok( after( p, n ) >= target - 1e-12, `${ p } ${ target }` );
+			assert.ok( n === 1 || after( p, n - 1 ) < target, `${ p } ${ target } minus one` );
+		}
+	}
+} );
+
+test( 'after(): chance of at least one in n eggs', () => {
+	assert.ok( Math.abs( after( 0.01, 100 ) - 0.63397 ) < 1e-5 );
+	assert.equal( after( 0.2, 0 ), 0 );
+	assert.equal( after( 1, 3 ), 1 );
+} );
+
+test( 'a colour mutation multiplies the egg chance', () => {
+	const r = compute( 1 / 450, { chance: 0.04 }, 500 );
+	assert.ok( Math.abs( r.p - 1 / 11250 ) < 1e-15 );
+	assert.deepEqual( r.need, [ spawns( 1 / 11250, 0.5 ), spawns( 1 / 11250, 0.9 ), spawns( 1 / 11250, 0.99 ) ] );
+	assert.equal( compute( 0.2, null, 0 ).p, 0.2 );
+} );
+
+test( 'texts', () => {
+	assert.equal( oneIn( 1 / 450, t, 'en' ), '1 in 450 (0.22%)' );
+	assert.equal( oneIn( 0, t, 'en' ), 'Unknown' );
+	assert.equal( count( 1, t, 'en' ), '1 egg' );
+	assert.equal( count( 1036, t, 'en' ), '1,036 eggs' );
+	assert.equal( count( null, t, 'en' ), 'Never' );
+} );
