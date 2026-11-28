@@ -27,6 +27,7 @@
   "menu_order": [
     "calculator",
     "what-can-i-catch",
+    "bestiary-tracker",
     "fish",
     "mutations",
     "codes"
@@ -39,6 +40,10 @@
     },
     "what-can-i-catch": {
       "label__en": "What can I catch",
+      "type": "page"
+    },
+    "bestiary-tracker": {
+      "label__en": "Bestiary tracker",
       "type": "page"
     },
     "fish": {

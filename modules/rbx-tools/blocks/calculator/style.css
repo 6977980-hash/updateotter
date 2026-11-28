@@ -441,3 +441,134 @@
 		grid-template-columns: repeat(3, 1fr);
 	}
 }
+
+/* Collection tracker (SAE pets, Fisch bestiary): one column, summary on top, then the checklist. */
+.rbx-calc.rbx-collect {
+	display: block;
+}
+.rbx-calc.rbx-collect .rbx-calc__result {
+	position: static;
+	border-inline-start: 0;
+	padding-inline-start: 0;
+	margin-bottom: var(--sp-4, 16px);
+}
+.rbx-collect__bar {
+	inline-size: 100%;
+	block-size: 12px;
+	accent-color: var(--success, #15723a);
+}
+@media (scripting: enabled) {
+	.rbx-calc.rbx-collect .rbx-calc__field:not(:has(> .rbx-calc__find)) > select:has(option:nth-child(31)) {
+		margin-top: 0;
+	}
+}
+.rbx-collect__count {
+	margin: var(--sp-3, 12px) 0 var(--sp-2, 8px);
+	font-size: var(--fs-sm, 0.875rem);
+	color: var(--text-muted, #4b5563);
+}
+.rbx-collect__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-block-size: 70vh;
+	overflow-y: auto;
+	border: 1px solid var(--border, #d5dce5);
+	border-radius: var(--r-sm, 6px);
+	background: var(--bg, #fff);
+}
+.rbx-collect__list:empty {
+	display: none;
+}
+.rbx-collect__item {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	gap: var(--sp-2, 8px) var(--sp-3, 12px);
+	align-items: start;
+	padding: var(--sp-2, 8px) var(--sp-3, 12px);
+	border-block-end: 1px solid var(--border, #d5dce5);
+}
+.rbx-collect__item:last-child {
+	border-block-end: 0;
+}
+.rbx-collect__item input {
+	inline-size: 24px;
+	block-size: 24px;
+	margin: 2px 0 0;
+}
+.rbx-collect__item label {
+	cursor: pointer;
+	min-block-size: 28px;
+}
+.rbx-collect__item.is-owned .rbx-collect__name {
+	text-decoration: line-through;
+	color: var(--text-muted, #4b5563);
+}
+.rbx-collect__name {
+	font-weight: 600;
+}
+.rbx-collect__meta > span {
+	display: inline-block;
+	margin-inline-start: var(--sp-2, 8px);
+	padding: 0 6px;
+	border-radius: 999px;
+	font-size: var(--fs-xs, 0.75rem);
+	background: var(--surface-2, #e9eef5);
+}
+.rbx-collect__meta > .rbx-collect__lim {
+	background: var(--warning-bg, #fff4e5);
+	color: var(--warning, #9a4a06);
+}
+.rbx-collect__how {
+	display: block;
+	font-size: var(--fs-sm, 0.875rem);
+	color: var(--text-muted, #4b5563);
+}
+.rbx-collect__link {
+	font-size: var(--fs-sm, 0.875rem);
+	padding-block: 4px;
+}
+.rbx-collect__next {
+	margin-top: var(--sp-4, 16px);
+}
+.rbx-collect__next h3 {
+	font-size: var(--fs-md, 1rem);
+	margin: 0 0 var(--sp-1, 4px);
+}
+.rbx-collect__next .rbx-collect__how {
+	display: inline;
+}
+.rbx-collect__move {
+	margin-top: var(--sp-4, 16px);
+}
+.rbx-collect__move summary {
+	cursor: pointer;
+	font-weight: 600;
+	min-block-size: 32px;
+}
+.rbx-collect__move label {
+	display: block;
+	font-weight: 600;
+	margin-top: var(--sp-2, 8px);
+}
+.rbx-collect__move textarea {
+	inline-size: 100%;
+	box-sizing: border-box;
+	font: inherit;
+	font-size: var(--fs-sm, 0.875rem);
+	background: var(--surface-2, #e9eef5);
+	color: var(--text, #111827);
+	border: 1px solid var(--border-strong, #737f91);
+	border-radius: var(--r-sm, 6px);
+	padding: var(--sp-2, 8px);
+}
+.rbx-collect__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-2, 8px);
+}
+@media (min-width: 600px) {
+	.rbx-calc.rbx-collect .rbx-calc__form {
+		grid-template-columns: 2fr 1fr 1fr;
+	}
+}
