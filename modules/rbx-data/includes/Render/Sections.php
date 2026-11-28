@@ -31,7 +31,7 @@ final class Sections {
 	/** Rows a list renders in the page; the rest load on demand (GR-24). */
 	public const LIST_ROWS = 100;
 
-	public const NAMES = array( 'count', 'list', 'mutations', 'sizes', 'stacking', 'codes', 'updates', 'update_history', 'tier_list', 'tier_stages', 'reference_note', 'hub_tiles', 'hub_glance', 'glossary', 'biomes', 'mounts', 'game_passes', 'fusions', 'latest_update', 'top_tier', 'best_divine', 'corrections', 'image_credits', 'report_form', 'changes', 'home_games', 'home_latest', 'home_guides', 'value_leaders', 'mutation_values', 'appraise_odds' );
+	public const NAMES = array( 'count', 'list', 'mutations', 'sizes', 'stacking', 'codes', 'updates', 'update_history', 'tier_list', 'tier_stages', 'reference_note', 'hub_tiles', 'hub_glance', 'glossary', 'biomes', 'mounts', 'game_passes', 'fusions', 'latest_update', 'top_tier', 'best_divine', 'corrections', 'image_credits', 'report_form', 'changes', 'home_games', 'home_latest', 'home_guides', 'value_leaders', 'mutation_values', 'appraise_odds', 'checked_numbers' );
 
 	/** @var array<int, string> Record IDs displayed during this request (for trust strip and last_changed). */
 	private static array $shown = array();
@@ -120,6 +120,8 @@ final class Sections {
 					return self::best_divine( $game );
 				case 'income_leaders':
 					return self::licensed( $game, self::income_leaders( $game, (int) ( $a['limit'] ?? 10 ) ) );
+				case 'checked_numbers':
+					return self::checked_numbers( $game );
 				case 'head_to_head':
 					return self::head_to_head( $game, (string) ( $a['pairs'] ?? '' ) );
 				case 'value_leaders':
@@ -211,6 +213,156 @@ final class Sections {
 			}
 		}
 		return $min;
+	}
+
+	/**
+	 * "Checked numbers" (SAE): the key numbers other sites disagree on, each with the value we use,
+	 * where it comes from and when we last copied or checked it. Everything is read from the dataset,
+	 * so the table moves with every data change; the page text explains why other sites differ.
+	 */
+	private static function checked_numbers( Game $game ): string {
+		$ds   = self::ds( $game );
+		$wiki = rtrim( $game->wiki_url(), '/' );
+		$rows = array();
+		$src  = static function ( ?string $type, ?string $url ) use ( $game ): string {
+			if ( 'in_game' === $type ) {
+				return esc_html__( 'Our own in-game check', 'rbx-data' );
+			}
+			if ( null === $url || ! str_starts_with( $url, 'https://' ) ) {
+				return Ui::dash();
+			}
+			$page = str_replace( '_', ' ', rawurldecode( basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) ) );
+			$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+			$name = str_ends_with( $host, 'fandom.com' ) ? __( 'Community wiki', 'rbx-data' ) : $host;
+			return '<a href="' . esc_url( $url ) . '" rel="noopener nofollow" target="_blank">' . esc_html( $name . ': ' . $page ) . '</a>';
+		};
+		$add = static function ( string $what, string $value, string $source, string $date, string $link = '' ) use ( &$rows ): void {
+			$rows[] = array( $what, $value, $source, $date, $link );
+		};
+		$ladder = $ds->meta( 'suffix_ladder' );
+		$ladder = is_array( $ladder ) ? $ladder : null;
+		$fmt    = static fn( float $v, string $f = 'abbr' ): string => \RBX\Data\Format\Number::format( $v, $f, Lang::num(), $ladder );
+		$mpage  = Breadcrumbs::page_url( $game->folder() . '/mutations' );
+
+		// Counts: live + limited, like the list pages.
+		foreach ( array(
+			'PET' => array( __( 'Pets in the game (limited pets included)', 'rbx-data' ), 'Pets', 'pets' ),
+			'EGG' => array( __( 'Eggs in the game (limited eggs included)', 'rbx-data' ), 'Eggs', 'eggs' ),
+			'BIO' => array( __( 'Biomes (event zones included)', 'rbx-data' ), 'Biomes', '' ),
+			'MUT' => array( __( 'Mutations (limited ones included)', 'rbx-data' ), 'Mutations', 'mutations' ),
+		) as $ent => $c ) {
+			if ( null === $game->entity( $ent ) ) {
+				continue;
+			}
+			$recs = $ds->all( $ent, array( 'live', 'limited' ) );
+			if ( ! $recs ) {
+				continue;
+			}
+			// Not added to the page's trust strip: each count row shows its own oldest check date.
+			$live = count( array_filter( $recs, static fn( $r ) => 'live' === ( $r['status'] ?? '' ) ) );
+			$val  = number_format_i18n( count( $recs ) ) . ' ' . sprintf(
+				/* translators: %s: number you can still get */
+				__( '(%s you can still get)', 'rbx-data' ),
+				number_format_i18n( $live )
+			);
+			$add( $c[0], $val, $src( 'community', '' !== $wiki ? $wiki . '/wiki/' . $c[1] : null ), self::oldest_verified( $recs ), '' !== $c[2] ? Breadcrumbs::page_url( $game->folder() . '/' . $c[2] ) : '' );
+		}
+
+		// Colour mutations rolled at the hatch: multiplier and roll chance.
+		if ( null !== $game->entity( 'MUT' ) ) {
+			foreach ( $ds->all( 'MUT', array( 'live' ) ) as $id => $m ) {
+				$c = $m['data']['chance_prob'] ?? null;
+				$x = $m['data']['income_mult'] ?? null;
+				if ( ! is_numeric( $c ) || ! is_numeric( $x ) ) {
+					continue;
+				}
+				self::show( array( (string) $id ) );
+				$st = $ds->field_state( $m, 'income_mult' );
+				$add(
+					sprintf(
+						/* translators: %s: mutation name */
+						__( '%s mutation: income multiplier and roll chance', 'rbx-data' ),
+						(string) $m['name']
+					),
+					'×' . $fmt( (float) $x, 'decimal(2)' ) . ' · ' . sprintf(
+						/* translators: %s: number of hatches */
+						__( '1 in %s hatches', 'rbx-data' ),
+						number_format_i18n( max( 1.0, floor( 1 / (float) $c + 0.5 ) ) )
+					),
+					$src( $st['source_type'] ?? ( $m['source_type'] ?? 'community' ), $st['source_url'] ?? ( $m['data']['source_url'] ?? null ) ),
+					(string) ( $m['data']['last_verified'] ?? '' ),
+					'' !== $mpage ? $mpage . '#' . (string) $m['slug'] : ''
+				);
+			}
+		}
+
+		// Top earner you can still get, rarest biome egg, Speed for the newest biome.
+		if ( null !== $game->field( 'PET', 'base_income_per_s' ) ) {
+			$top = null;
+			foreach ( $ds->all( 'PET', array( 'live' ) ) as $p ) {
+				$v = $p['data']['base_income_per_s'] ?? null;
+				if ( is_numeric( $v ) && ( null === $top || (float) $v > (float) $top['data']['base_income_per_s'] ) ) {
+					$top = $p;
+				}
+			}
+			if ( $top ) {
+				self::show( array( (string) $top['id'] ) );
+				$add( __( 'Highest base income of a pet you can still get', 'rbx-data' ), sprintf( '%s: %s/s', (string) $top['name'], $fmt( (float) $top['data']['base_income_per_s'] ) ), $src( $top['source_type'] ?? 'community', $top['data']['source_url'] ?? null ), (string) ( $top['data']['last_verified'] ?? '' ) );
+			}
+		}
+		if ( null !== $game->field( 'EGG', 'spawn_chance_prob' ) ) {
+			$rare = null;
+			foreach ( $ds->all( 'EGG', array( 'live' ) ) as $e ) {
+				$v = $e['data']['spawn_chance_prob'] ?? null;
+				if ( 'biome_spawn' === ( $e['data']['obtain_method'] ?? '' ) && is_numeric( $v ) && (float) $v > 0 && ( null === $rare || (float) $v < (float) $rare['data']['spawn_chance_prob'] ) ) {
+					$rare = $e;
+				}
+			}
+			if ( $rare ) {
+				self::show( array( (string) $rare['id'] ) );
+				$p = (float) $rare['data']['spawn_chance_prob'];
+				$add(
+					__( 'Rarest biome egg (lowest spawn chance)', 'rbx-data' ),
+					sprintf(
+						/* translators: 1: egg name, 2: number of eggs */
+						__( '%1$s: 1 in %2$s eggs', 'rbx-data' ),
+						(string) $rare['name'],
+						number_format_i18n( floor( 1 / $p + 0.5 ) )
+					),
+					$src( 'community', '' !== $wiki ? $wiki . '/wiki/Drop_Rates' : null ),
+					(string) ( $rare['data']['last_verified'] ?? '' ),
+					Breadcrumbs::page_url( $game->folder() . '/egg-luck' )
+				);
+			}
+		}
+		if ( null !== $game->field( 'BIO', 'unlock_speed_required' ) ) {
+			$far = null;
+			foreach ( $ds->all( 'BIO', array( 'live' ) ) as $b ) {
+				$v = $b['data']['unlock_speed_required'] ?? null;
+				if ( is_numeric( $v ) && ( null === $far || (float) $v > (float) $far['data']['unlock_speed_required'] ) ) {
+					$far = $b;
+				}
+			}
+			if ( $far ) {
+				self::show( array( (string) $far['id'] ) );
+				$add( __( 'Speed needed for the newest biome', 'rbx-data' ), sprintf( '%s: %s', (string) $far['name'], $fmt( (float) $far['data']['unlock_speed_required'] ) ), $src( $far['source_type'] ?? 'community', $far['data']['source_url'] ?? null ), (string) ( $far['data']['last_verified'] ?? '' ), Breadcrumbs::page_url( $game->folder() . '/speed-calculator' ) );
+			}
+		}
+		if ( ! $rows ) {
+			return '';
+		}
+		$h    = array( __( 'Number', 'rbx-data' ), __( 'What we use', 'rbx-data' ), __( 'Source', 'rbx-data' ), __( 'Last checked', 'rbx-data' ) );
+		$body = '';
+		foreach ( $rows as $r ) {
+			$what  = '' !== $r[4] ? '<a href="' . esc_url( $r[4] ) . '">' . esc_html( $r[0] ) . '</a>' : esc_html( $r[0] );
+			$body .= '<tr><th scope="row">' . $what . '</th>'
+				. '<td data-label="' . esc_attr( $h[1] ) . '">' . esc_html( $r[1] ) . '</td>'
+				. '<td data-label="' . esc_attr( $h[2] ) . '">' . $r[2] . '</td>'
+				. '<td data-label="' . esc_attr( $h[3] ) . '">' . ( '' !== $r[3] ? Ui::date( $r[3] ) : Ui::dash() ) . '</td></tr>';
+		}
+		return '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Checked numbers', 'rbx-data' ) . '</caption><thead><tr>'
+			. '<th scope="col">' . esc_html( $h[0] ) . '</th><th scope="col">' . esc_html( $h[1] ) . '</th><th scope="col">' . esc_html( $h[2] ) . '</th><th scope="col">' . esc_html( $h[3] ) . '</th>'
+			. '</tr></thead><tbody>' . $body . '</tbody></table></div>';
 	}
 
 	/** "{n} pets, wiki data as of {date}" (UX-08, UO-01). */
