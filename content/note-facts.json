@@ -287,7 +287,7 @@
       ["fish_worth_more", "rotbloom", "toxified-crab"]
     ],
     "FSCH-FSH-1221": [
-      ["fish_rarity", "verdant-mirage", "secret"],
+      ["fish_rarity", "verdant-mirage", "extinct"],
       ["fish_top_at", "azure-lagoon", "verdant-mirage"],
       ["fish_needs", "verdant-mirage", "weather:Foggy"],
       ["fish_needs", "verdant-mirage", "season:Autumn"],
