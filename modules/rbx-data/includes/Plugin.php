@@ -49,6 +49,7 @@ final class Plugin {
 		add_action( 'init', array( Render\Router::class, 'register' ), 6 );
 		add_action( did_action( 'plugins_loaded' ) ? 'init' : 'plugins_loaded', array( $this, 'maybe_migrate' ), 1 );
 		add_action( 'admin_init', array( $this, 'maybe_flush' ) );
+		add_action( 'init', array( $this, 'maybe_dedupe_shells' ), 20 );
 		add_filter( 'cron_schedules', array( $this, 'schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval
 		add_action( 'rbx_data_nightly_gate', array( $this, 'nightly' ) );
 		add_action( 'rbx_data_prune', array( $this, 'prune' ) );
@@ -273,6 +274,30 @@ final class Plugin {
 		}
 		Schema::migrate();
 		delete_option( 'rbx_backup_confirmed' );
+	}
+
+	/**
+	 * Once per deploy of this fix: merges duplicate shells left by the stale-cache bug (Greater
+	 * White Shark and its update page got a "-2" copy on 2026-12-02). Later duplicates are merged
+	 * by every gate run (Shells::sync).
+	 */
+	public function maybe_dedupe_shells(): void {
+		if ( '1' === get_option( 'rbx_shell_dedupe_v1' ) || ! Db\Schema::installed() ) {
+			return;
+		}
+		update_option( 'rbx_shell_dedupe_v1', '1', false );
+		foreach ( Loader::games() as $game ) {
+			try {
+				$fixed = Data\Shells::dedupe( $game );
+				if ( $fixed ) {
+					Data\Repository::forget( $game );
+					Cache\Purge::game( $game );
+					Cache\Purge::after_run( $game, array_keys( $fixed ) );
+				}
+			} catch ( \Throwable $e ) {
+				Log\ErrorLog::add( 'gate', 'Shell dedupe: ' . $e->getMessage() );
+			}
+		}
 	}
 
 	/** Re-registers rules when a games/*.json file changed (ENG-21). */

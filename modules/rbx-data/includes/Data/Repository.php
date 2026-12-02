@@ -42,6 +42,17 @@ final class Repository {
 		return self::$datasets[ $key ];
 	}
 
+	/**
+	 * Drops the per-request copy and the persistent object-cache copy of a game's records. Needed
+	 * after a write that does not change the dataset version (shell post IDs): otherwise the
+	 * cached records keep post_id 0 for up to an hour and the next gate run makes a second shell
+	 * with a "-2" slug (Greater White Shark, 2026-12-02).
+	 */
+	public static function forget( Game $game ): void {
+		wp_cache_delete( 'rbx:' . $game->key() . ':' . self::version( $game ) . ':records', 'rbx' );
+		self::flush( $game );
+	}
+
 	public static function flush( ?Game $game = null ): void {
 		if ( null === $game ) {
 			self::$datasets = array();
