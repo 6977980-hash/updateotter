@@ -94,7 +94,7 @@ final class Router {
 		}
 		$rec = Records::by_slug( $game->code(), $entity, $slug );
 		if ( null === $rec ) {
-			$new = self::history( $game, $entity, $slug );
+			$new = self::history( $game, $entity, $slug ) ?? self::numbered( $game, $entity, $slug );
 			if ( null !== $new ) {
 				self::$redirect = home_url( $game->item_path( $entity, $new ) );
 				return array( 'error' => '404' );
@@ -130,6 +130,21 @@ final class Router {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * "{slug}-2" style URLs (WordPress numbering a duplicate shell) 301 to the real item page
+	 * when "{slug}" is a live record (Greater White Shark, 2026-12-02).
+	 */
+	private static function numbered( Game $game, string $entity, string $slug ): ?string {
+		if ( ! preg_match( '/^(.+)-[2-9]$/', $slug, $m ) ) {
+			return null;
+		}
+		$rec = Records::by_slug( $game->code(), $entity, $m[1] );
+		if ( null === $rec || ! $rec['post_id'] || 'publish' !== get_post_status( (int) $rec['post_id'] ) ) {
+			return null;
+		}
+		return $m[1];
 	}
 
 	public static function redirect(): void {
