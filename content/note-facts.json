@@ -321,6 +321,14 @@
       ["fish_needs", "the-great-turkey", "season:Autumn"],
       ["fish_heavier", "the-great-turkey", "oakling-turkey"],
       ["fish_worth_more", "the-great-turkey", "oakling-turkey"]
+    ],
+    "FSCH-FSH-1284": [
+      ["fish_rarity", "greater-white-shark", "apex"],
+      ["fish_bait", "greater-white-shark", "shark-head"],
+      ["fish_needs", "greater-white-shark", "weather:Clear"],
+      ["fish_needs", "greater-white-shark", "season:Autumn"],
+      ["fish_heavier", "greater-white-shark", "great-white-shark"],
+      ["fish_worth_more", "greater-white-shark", "great-white-shark"]
     ]
   }
 }
