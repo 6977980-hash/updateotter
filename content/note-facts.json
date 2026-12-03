@@ -329,6 +329,14 @@
       ["fish_needs", "greater-white-shark", "season:Autumn"],
       ["fish_heavier", "greater-white-shark", "great-white-shark"],
       ["fish_worth_more", "greater-white-shark", "great-white-shark"]
+    ],
+    "FSCH-FSH-1285": [
+      ["fish_rarity", "ancient-hammerhead-shark", "apex"],
+      ["fish_bait", "ancient-hammerhead-shark", "shark-head"],
+      ["fish_needs", "ancient-hammerhead-shark", "weather:Windy"],
+      ["fish_needs", "ancient-hammerhead-shark", "season:Spring"],
+      ["fish_heavier", "ancient-hammerhead-shark", "great-hammerhead-shark"],
+      ["fish_worth_more", "ancient-hammerhead-shark", "great-hammerhead-shark"]
     ]
   }
 }
