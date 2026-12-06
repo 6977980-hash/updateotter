@@ -17,9 +17,7 @@
       {
         "slug": "winter-event",
         "label": "Winter event guide",
-        "summary": "Frozen Awakening times, the limited-time winter biome, its eggs and the best event pets",
-        "queue": true,
-        "_hold": "Skeleton (2026-11-21). Event guide, not part of the weekly queue: never set reviewed_by here. To publish, fill the page (no rbx-todo left), remove queue and _hold, drop noindex in content/seo.json and bump publish in content/launch.json. See gag-seo/updates/PLAYBOOK.md section 6.",
+        "summary": "Frozen Awakening and A Strange Chill times, the limited-time Tundra biome, its eggs and the best winter pets",
         "facts": [
           [
             "best_in_biome",
@@ -30,6 +28,71 @@
             "rarity",
             "ice-dragon",
             "eternal"
+          ],
+          [
+            "best_in_biome",
+            "tundra",
+            "the-abominable"
+          ],
+          [
+            "rarity",
+            "the-abominable",
+            "divine"
+          ],
+          [
+            "rarity",
+            "glacierhorn-rhino",
+            "secret"
+          ],
+          [
+            "rarity",
+            "glacier-elk",
+            "cosmic"
+          ],
+          [
+            "rarity",
+            "glacier-walrus",
+            "cosmic"
+          ],
+          [
+            "earns_same",
+            "the-abominable",
+            "prismare"
+          ],
+          [
+            "earns_more",
+            "xenorath",
+            "the-abominable"
+          ],
+          [
+            "earns_more",
+            "glacierhorn-rhino",
+            "glacier-elk"
+          ],
+          [
+            "earns_more",
+            "glacier-elk",
+            "glacier-walrus"
+          ],
+          [
+            "earns_more",
+            "glacier-walrus",
+            "tundra-ox"
+          ],
+          [
+            "earns_more",
+            "prismare",
+            "glacierhorn-rhino"
+          ],
+          [
+            "in_biome",
+            "the-abominable",
+            "tundra"
+          ],
+          [
+            "in_biome",
+            "glacier-elk",
+            "tundra"
           ]
         ]
       },
