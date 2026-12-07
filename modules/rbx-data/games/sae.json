@@ -120,6 +120,7 @@
         "notes_reviewed_on": { "type": "date", "label__en": "Notes reviewed on", "internal": true }
       },
       "required_relations_for_index": [{ "entity": "SRC", "field": "pet_id", "min": 1 }],
+      "day_one_index": { "from": "2026-11-13", "needs": ["rarity_id", "base_income_per_s"], "_owner_decision": "Ali 2026-12-07 (recovery plan step 2): pets added by an update released on or after Alien Planet (13 Nov 2026) index on day one without a note once rarity, base income and an egg or other source are in; a missing field keeps the page noindex. Older pets still need a note." },
       "siblings_by": ["rarity_id"],
       "require_screenshot_for_index": true
     },

@@ -13,7 +13,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 global $wpdb;
 
-foreach ( array( 'rbx_data_db_version', 'rbx_config_hash', 'rbx_import_lock', 'rbx_sheet_urls', 'rbx_error_log', 'rbx_exports', 'rbx_report_salt', 'rbx_game_overrides', 'rbx_backup_confirmed_on' ) as $rbx_option ) {
+foreach ( array( 'rbx_data_db_version', 'rbx_config_hash', 'rbx_gate_sig', 'rbx_import_lock', 'rbx_sheet_urls', 'rbx_error_log', 'rbx_exports', 'rbx_report_salt', 'rbx_game_overrides', 'rbx_backup_confirmed_on' ) as $rbx_option ) {
 	delete_option( $rbx_option );
 }
 
