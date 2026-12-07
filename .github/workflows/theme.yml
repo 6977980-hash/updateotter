@@ -55,5 +55,7 @@ jobs:
         run: php modules/rbx-data/tests/report-pii.test.php
       - name: Players confirm vote rule
         run: php modules/rbx-data/tests/votes.test.php
+      - name: Day-one index rule for new SAE pets
+        run: php modules/rbx-data/tests/day-one.test.php
       - name: No eval or innerHTML in calculator JS
         run: "! grep -rnE 'eval\\(|new Function|innerHTML' modules/rbx-tools/assets/js"

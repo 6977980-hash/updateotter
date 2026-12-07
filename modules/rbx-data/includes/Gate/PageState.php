@@ -22,6 +22,12 @@ final class PageState {
 	public const NOINDEX       = 'noindex';
 	public const INDEX         = 'index';
 
+	/**
+	 * Bump when a gate rule changes, so Plugin::maybe_regate() re-runs the gate once after the
+	 * deploy instead of waiting for the next import or the nightly run.
+	 */
+	public const VERSION = '2026-12-07-day-one';
+
 	/** @var array<string, array<string, array<string, true>>> */
 	private array $shingle_cache = array();
 
@@ -182,7 +188,13 @@ final class PageState {
 		if ( $scoped_out ) {
 			// Nothing to compare.
 		} elseif ( isset( $def['fields']['notes__en'] ) ) {
-			if ( '' === trim( (string) ( $d['notes__en'] ?? '' ) ) || ! $this->is_reviewer( (string) ( $d['notes_reviewed_by'] ?? '' ) ) || empty( $d['notes_reviewed_on'] ) ) {
+			$no_note = '' === trim( (string) ( $d['notes__en'] ?? '' ) );
+			$upd     = $no_note ? $this->ds->get( (string) ( $d['added_in_update'] ?? '' ) ) : null;
+			if ( $no_note && self::day_one_ok( $def, $rec, $upd ) ) {
+				// Day-one index (Ali 2026-12-07, recovery plan step 2): a new pet with full data
+				// indexes on the computed tables alone. I-1, I-4 and I-6 still apply.
+				$notes[] = 'day_one';
+			} elseif ( $no_note || ! $this->is_reviewer( (string) ( $d['notes_reviewed_by'] ?? '' ) ) || empty( $d['notes_reviewed_on'] ) ) {
 				$reasons[] = 'I-3';
 			} else {
 				$mine = $this->shingles( $rec, 'notes' );
@@ -336,6 +348,40 @@ final class PageState {
 	 */
 	public function siblings( array $rec, array $compare, array $by, int $max ): array {
 		return self::find_siblings( $this->ds, $rec, $compare, $by, $max );
+	}
+
+	/**
+	 * Day-one index rule (Ali 2026-12-07): an entity whose config has `day_one_index.from` lets a
+	 * record with NO note pass I-3 when it came with an update released on or after that date and
+	 * fills every `day_one_index.needs` field (rarity and a base income above 0 for SAE pets), with
+	 * a live or limited status. The egg/source link is I-1's `required_relations_for_index`. A record
+	 * with a note is judged on the note as before. Pure, so tests/day-one.test.php needs no WordPress.
+	 *
+	 * @param array<string, mixed>      $def Entity config.
+	 * @param array<string, mixed>      $rec Record.
+	 * @param array<string, mixed>|null $upd The record's added_in_update UPD record.
+	 */
+	public static function day_one_ok( array $def, array $rec, ?array $upd ): bool {
+		$from  = (string) ( $def['day_one_index']['from'] ?? '' );
+		$needs = (array) ( $def['day_one_index']['needs'] ?? array() );
+		$d     = (array) ( $rec['data'] ?? array() );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) || ! $needs || ! $upd || 'UPD' !== ( $upd['entity'] ?? '' ) ) {
+			return false;
+		}
+		if ( ! in_array( (string) ( $upd['status'] ?? '' ), Dataset::PUBLIC_STATUSES, true ) || ! in_array( (string) ( $rec['status'] ?? '' ), array( 'live', 'limited' ), true ) ) {
+			return false;
+		}
+		$released = (string) ( $upd['data']['release_date'] ?? '' );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}/', $released ) || substr( $released, 0, 10 ) < $from ) {
+			return false;
+		}
+		foreach ( $needs as $f ) {
+			$v = $d[ (string) $f ] ?? null;
+			if ( null === $v || ! is_scalar( $v ) || '' === trim( (string) $v ) || ( is_numeric( $v ) && (float) $v <= 0 ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** A field state that counts toward indexing: verified, or community when the game allows it. */

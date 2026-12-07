@@ -40,6 +40,12 @@ final class Plugin {
 
 	private static ?Plugin $instance = null;
 
+	/** One background gate run after a deploy changed a game config or a gate rule. */
+	public const REGATE_HOOK = 'rbx_data_regate';
+
+	/** Option holding the config hash + PageState::VERSION the gate last ran with. */
+	public const REGATE_OPTION = 'rbx_gate_sig';
+
 	public static function instance(): Plugin {
 		return self::$instance ??= new self();
 	}
@@ -52,6 +58,8 @@ final class Plugin {
 		add_action( 'init', array( $this, 'maybe_dedupe_shells' ), 20 );
 		add_filter( 'cron_schedules', array( $this, 'schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval
 		add_action( 'rbx_data_nightly_gate', array( $this, 'nightly' ) );
+		add_action( 'init', array( $this, 'maybe_regate' ), 21 );
+		add_action( self::REGATE_HOOK, array( $this, 'regate' ) );
 		add_action( 'rbx_data_prune', array( $this, 'prune' ) );
 		add_filter( 'pre_delete_post', array( $this, 'guard_delete' ), 10, 2 );
 
@@ -226,6 +234,7 @@ final class Plugin {
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( 'rbx_data_nightly_gate' );
 		wp_clear_scheduled_hook( 'rbx_data_prune' );
+		wp_clear_scheduled_hook( self::REGATE_HOOK );
 		flush_rewrite_rules( false );
 	}
 
@@ -331,6 +340,52 @@ final class Plugin {
 			} catch ( \Throwable $e ) {
 				Log\ErrorLog::add( 'gate', $e->getMessage() );
 			}
+		}
+	}
+
+	/** The config hash and gate rule version the stored page states were worked out with. */
+	public static function gate_sig(): string {
+		return Loader::hash() . '|' . Gate\PageState::VERSION;
+	}
+
+	/**
+	 * Cheap check on every request: a deploy that changed a games/*.json file or a gate rule queues
+	 * one gate run, so page states (and IndexNow) follow the new rule the same hour (Ali 2026-12-07,
+	 * day-one index) instead of after the next import or the 03:10 UTC nightly run.
+	 */
+	public function maybe_regate(): void {
+		if ( ! get_option( 'rbx_data_db_version' ) || get_option( self::REGATE_OPTION ) === self::gate_sig() || wp_next_scheduled( self::REGATE_HOOK ) ) {
+			return;
+		}
+		wp_schedule_single_event( time(), self::REGATE_HOOK );
+	}
+
+	/** Runs the gate for every game, then purges, rewrites the search index and pings IndexNow. */
+	public function regate(): void {
+		$sig = self::gate_sig();
+		if ( get_option( self::REGATE_OPTION ) === $sig ) {
+			return;
+		}
+		if ( Import\Runner::lock_holder() ) {
+			return; // An import is applying; it runs the gate itself, and the next request queues us again.
+		}
+		update_option( self::REGATE_OPTION, $sig, false );
+		$any = false;
+		foreach ( Loader::games() as $game ) {
+			try {
+				$t       = Gate\Runner::run( $game );
+				$changed = array_keys( array_filter( $t, static fn( $x ) => $x['old'] !== $x['new'] ) );
+				if ( $changed ) {
+					$any = true;
+					Cache\Purge::after_run( $game, $changed );
+					Index\IndexNow::after_run( $game, array(), $t );
+				}
+			} catch ( \Throwable $e ) {
+				Log\ErrorLog::add( 'gate', $e->getMessage() );
+			}
+		}
+		if ( $any ) {
+			Export\SearchIndex::write();
 		}
 	}
 
