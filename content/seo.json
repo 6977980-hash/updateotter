@@ -8,8 +8,8 @@
     "description": "Fan-made Steal an Egg guide and calculator: every pet, egg, mutation and biome, with the source and last-checked date shown on each value."
   },
   "steal-an-egg/calculator": {
-    "title": "Steal an Egg Calculator: Pet Value, Income, Weight & Mutation",
-    "description": "Steal an Egg calculator for any pet: its value as Cash per second from base income, weight and mutation. Free, no download or sign-up, works on phones."
+    "title": "Steal an Egg Calculator: Pet Value, Income & Mutations",
+    "description": "Free Steal an Egg value calculator: pick any pet, mutation (Rainbow, Aurora, Frostbite and more) and weight to see its Cash per second. No sign-up."
   },
   "steal-an-egg/speed-calculator": {
     "title": "Steal an Egg Speed Calculator: Biomes You Can Reach | UpdateOtter",
@@ -52,8 +52,8 @@
     "description": "All Steal an Egg pets sorted by rarity, with base income, the eggs they hatch from and the date each value was checked."
   },
   "steal-an-egg/mutations": {
-    "title": "Steal an Egg Mutations & Weight | UpdateOtter",
-    "description": "Every Steal an Egg mutation with its income multiplier, how weight changes income, and how the two stack, with a worked example."
+    "title": "All Steal an Egg Mutations & Multipliers (Full List)",
+    "description": "Every Steal an Egg mutation with its income multiplier and how to get it, from Silver to Rainbow, Aurora and Frostbite, plus how weight stacks on top."
   },
   "steal-an-egg/codes": {
     "title": "Steal an Egg Codes ({month}): None Yet, Here's Why | UpdateOtter",

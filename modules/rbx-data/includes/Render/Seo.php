@@ -419,7 +419,7 @@ final class Seo {
 		} elseif ( $mul && is_numeric( $mul['value'] ) ) {
 			/* translators: 1: mutation, 2: multiplier, 3: game */
 			$bits[] = sprintf( __( 'The %1$s mutation multiplies income by %2$s in %3$s.', 'rbx-data' ), preg_replace( '/\s+mutation$/i', '', (string) $rec['name'] ), \RBX\Data\Format\Number::format( $mul['value'] + 0, 'mult', 'en' ), $game->name() );
-			$extra  = __( 'How to get it, how it compares and what it does to real pets.', 'rbx-data' );
+			$extra  = __( 'How to get it and what it does to real pets.', 'rbx-data' );
 		} else {
 			/* translators: 1: item name, 2: "a common fish" etc., 3: game */
 			$bits[] = sprintf( __( 'Stats, sources and change history for %1$s, %2$s in %3$s.', 'rbx-data' ), $rec['name'], self::a_an( strtolower( ( '' !== $rname ? $rname . ' ' : '' ) . $game->entity_label( (string) $rec['entity'] ) ) ), $game->name() );
