@@ -52,6 +52,8 @@ final class Seo {
 		add_filter( 'wp_sitemaps_stylesheet_url', '__return_false' );
 		add_filter( 'wp_sitemaps_stylesheet_index_url', '__return_false' );
 		add_action( 'template_redirect', array( self::class, 'last_modified_header' ), 20 );
+		// Recovery Step 1 (2026-12-07): data-less item stubs answer 410 Gone (content/sitemap.json).
+		add_action( 'template_redirect', array( self::class, 'stub_gone' ), 5 );
 		add_action( 'template_redirect', array( self::class, 'clean_urls' ), 0 );
 		// GR-32: sitemaps carry their own cache tag, purged with every page-state change.
 		add_action(
@@ -973,8 +975,121 @@ final class Seo {
 		if ( 'page' === $obj->post_type && ( ( 'report' === $obj->post_name && 0 === (int) $obj->post_parent ) || in_array( (int) $obj->ID, self::empty_update_pages(), true ) ) ) {
 			return false;
 		}
+		if ( ! self::in_focus( $obj ) ) {
+			return false;
+		}
 		$url['mod'] = self::modified( $obj );
 		return $url;
+	}
+
+	/**
+	 * content/sitemap.json (recovery Step 1, 2026-12-07), or null when the file is missing (then
+	 * every indexable page is offered, as before).
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public static function focus(): ?array {
+		static $f = false;
+		if ( false === $f ) {
+			$file = get_template_directory() . '/content/sitemap.json';
+			$f    = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$f    = is_array( $f ) ? $f : null;
+		}
+		return $f;
+	}
+
+	/** The site path of a post without slashes: '' for the home page, 'steal-an-egg/pets/yeti'. */
+	private static function path_of( \WP_Post $post ): string {
+		$path = '/' . ltrim( (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH ), '/' );
+		$base = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		if ( '' !== $base && str_starts_with( $path, $base . '/' ) ) {
+			$path = substr( $path, strlen( $base ) );
+		}
+		return trim( $path, '/' );
+	}
+
+	/** True when the post belongs in the sitemap under content/sitemap.json (always true without it). */
+	public static function in_focus( \WP_Post $post ): bool {
+		$f = self::focus();
+		if ( null === $f ) {
+			return true;
+		}
+		$path = self::path_of( $post );
+		if ( in_array( $path, array_map( 'strval', (array) ( $f['paths'] ?? array() ) ), true ) ) {
+			return true;
+		}
+		$folder = (string) strtok( $path, '/' );
+		if ( '' !== $folder && in_array( $folder, (array) ( $f['keep_games'] ?? array() ), true ) ) {
+			return true;
+		}
+		$days = (int) ( $f['new_items_days'] ?? 0 );
+		if ( $days > 0 && '' !== $folder && in_array( $folder, (array) ( $f['new_items_games'] ?? array() ), true ) && in_array( $post->post_type, Plugin::post_types(), true ) ) {
+			$born = strtotime( $post->post_date_gmt . ' UTC' );
+			return false !== $born && $born >= time() - $days * DAY_IN_SECONDS;
+		}
+		return false;
+	}
+
+	/**
+	 * True for a noindex item page whose record leaves a field the index gate needs empty (a pet
+	 * with no rarity, an egg with no "how to get"): a stub with nothing to show yet. Missing
+	 * relations alone (a pet with rarity and income but no known egg) do not make a stub.
+	 */
+	public static function is_stub( int $post_id ): bool {
+		static $ids = null;
+		if ( null === $ids ) {
+			$ids = array();
+			foreach ( Loader::games() as $game ) {
+				$ds = Repository::dataset( $game );
+				foreach ( $game->page_entities() as $entity ) {
+					$def  = $game->entity( $entity ) ?? array();
+					$req  = array();
+					foreach ( (array) ( $def['fields'] ?? array() ) as $f => $fd ) {
+						if ( ! empty( $fd['required_for_index'] ) ) {
+							$req[] = (string) $f;
+						}
+					}
+					$sets = (array) ( $def['index_any_of'] ?? array() );
+					foreach ( $ds->all( $entity, null ) as $rec ) {
+						$pid = (int) ( $rec['post_id'] ?? 0 );
+						if ( ! $pid ) {
+							continue;
+						}
+						$d     = (array) ( $rec['data'] ?? array() );
+						$empty = static fn( string $f ): bool => ! isset( $d[ $f ] ) || '' === $d[ $f ] || array() === $d[ $f ];
+						$stub  = false;
+						foreach ( $req as $f ) {
+							$stub = $stub || $empty( $f );
+						}
+						foreach ( $sets as $set ) {
+							$stub = $stub || ! in_array( false, array_map( $empty, array_map( 'strval', (array) $set ) ), true );
+						}
+						if ( $stub ) {
+							$ids[ $pid ] = true;
+						}
+					}
+				}
+			}
+		}
+		return isset( $ids[ $post_id ] ) && ! Ui::indexable( $post_id );
+	}
+
+	/** Lists show a stub's name without a link (content/sitemap.json `stubs_unlink`). */
+	public static function unlink_stub( int $post_id ): bool {
+		$f = self::focus();
+		return null !== $f && ! empty( $f['stubs_unlink'] ) && self::is_stub( $post_id );
+	}
+
+	/** A stub item page answers 410 Gone (content/sitemap.json `stubs_gone`); visitors still see it. */
+	public static function stub_gone(): void {
+		$f = self::focus();
+		if ( null === $f || empty( $f['stubs_gone'] ) || ! is_singular( Plugin::post_types() ) ) {
+			return;
+		}
+		$id = (int) get_queried_object_id();
+		if ( $id && self::is_stub( $id ) ) {
+			status_header( 410 );
+		}
 	}
 
 	public static function core_sitemaps_on(): bool {
@@ -1009,14 +1124,30 @@ final class Seo {
 					'value' => PageState::INDEX,
 				),
 			);
+			if ( null !== self::focus() ) {
+				$ids = array();
+				foreach ( get_posts( array( 'post_type' => $post_type, 'post_status' => 'publish', 'numberposts' => -1, 'meta_key' => '_rbx_page_state', 'meta_value' => PageState::INDEX ) ) as $p ) { // phpcs:ignore WordPress.DB.SlowDBQuery
+					if ( self::in_focus( $p ) ) {
+						$ids[] = (int) $p->ID;
+					}
+				}
+				$args['post__in'] = $ids ? $ids : array( 0 );
+			}
 		} elseif ( 'page' === $post_type ) {
 			$report  = get_page_by_path( 'report', OBJECT, 'page' );
 			$exclude = self::empty_update_pages();
 			if ( $report ) {
 				$exclude[] = (int) $report->ID;
 			}
+			if ( null !== self::focus() ) {
+				foreach ( get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => -1 ) ) as $p ) {
+					if ( ! self::in_focus( $p ) ) {
+						$exclude[] = (int) $p->ID;
+					}
+				}
+			}
 			if ( $exclude ) {
-				$args['post__not_in'] = $exclude;
+				$args['post__not_in'] = array_values( array_unique( $exclude ) );
 			}
 		}
 		return $args;
@@ -1046,7 +1177,7 @@ final class Seo {
 
 	/** `Last-Modified` from the same time (GR-14, GR-23), on single pages for visitors. */
 	public static function last_modified_header(): void {
-		if ( headers_sent() || is_user_logged_in() || ! is_singular() ) {
+		if ( headers_sent() || is_user_logged_in() || ! is_singular() || 410 === http_response_code() ) {
 			return;
 		}
 		$post = get_queried_object();
