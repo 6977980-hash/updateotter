@@ -97,7 +97,7 @@ final class Ui {
 		if ( '' !== $path ) {
 			return '<a href="' . esc_url( home_url( $path ) ) . '"' . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . '>' . esc_html( $name ) . '</a>';
 		}
-		if ( $pid && 'publish' === get_post_status( $pid ) ) {
+		if ( $pid && 'publish' === get_post_status( $pid ) && ! \RBX\Data\Render\Seo::unlink_stub( $pid ) ) {
 			// GR-20: an item page that is not in search yet keeps its link for visitors, marked
 			// nofollow so crawlers spend their visits on the pages that can rank.
 			$rel = self::indexable( $pid ) ? '' : ' rel="nofollow"';
