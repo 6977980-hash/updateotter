@@ -33,6 +33,7 @@ final class Plugin {
 		add_shortcode( 'rbx_collection', array( Collection::class, 'shortcode' ) );
 		add_shortcode( 'rbx_rod_picker', array( RodPicker::class, 'shortcode' ) );
 		add_shortcode( 'rbx_money_spots', array( MoneySpots::class, 'shortcode' ) );
+		Embed::boot();
 		add_filter( 'rbx_data_item_after_card', array( Calculator::class, 'mini_for_item' ), 10, 4 );
 	}
 
@@ -58,6 +59,7 @@ final class Plugin {
 		wp_register_script_module( 'rbx-rod-picker', RBX_TOOLS_URL . 'assets/js/rod-picker.js', array( RBX_TOOLS_URL . 'assets/js/parse-input.js', RBX_TOOLS_URL . 'assets/js/format.js' ), self::ver( 'assets/js/rod-picker.js' ) );
 		wp_register_script_module( 'rbx-money-spots', RBX_TOOLS_URL . 'assets/js/money-spots.js', array( RBX_TOOLS_URL . 'assets/js/format.js' ), self::ver( 'assets/js/money-spots.js' ) );
 		wp_register_script_module( 'rbx-catch', RBX_TOOLS_URL . 'assets/js/catch.js', array( RBX_TOOLS_URL . 'assets/js/format.js' ), self::ver( 'assets/js/catch.js' ) );
+		wp_register_script_module( 'rbx-embed-code', RBX_TOOLS_URL . 'assets/js/embed-code.js', array(), self::ver( 'assets/js/embed-code.js' ) );
 		register_block_type( RBX_TOOLS_DIR . '/blocks/calculator' );
 		register_block_type( RBX_TOOLS_DIR . '/blocks/mini-calculator' );
 		$style = wp_styles()->query( 'rbx-calculator-style', 'registered' );

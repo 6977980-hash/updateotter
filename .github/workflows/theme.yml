@@ -43,6 +43,8 @@ jobs:
         run: node --test modules/rbx-tools/tests/goal.test.mjs
       - name: Egg luck rules
         run: node --test modules/rbx-tools/tests/egg-luck.test.mjs
+      - name: Embed calculator code box
+        run: node --test modules/rbx-tools/tests/embed.test.mjs
       - name: Collection tracker rules
         run: node --test modules/rbx-tools/tests/collection.test.mjs
       - name: Fisch "What can I catch here" PHP/JS twins match the fish data
