@@ -237,6 +237,7 @@ RBX_TOOLS = {
     'A number in this link was out of range and was adjusted.': 'Ada angka di link ini yang di luar batas dan sudah disesuaikan.',
     'Enter a number.': 'Masukkan angka.',
     'Use digits, like 1500 or 1.5K.': 'Gunakan angka, misalnya 1500 atau 1,5K.',
+    '%s (weight not known yet)': '%s (berat belum diketahui)',
     'Use a dot for decimals, like 1.5.': 'Gunakan koma untuk desimal, misalnya 1,5.',
     'The number cannot be negative.': 'Angkanya tidak boleh negatif.',
     'Use a whole number.': 'Gunakan bilangan bulat.',

@@ -601,7 +601,9 @@
           "type": "ref",
           "target": "FSH",
           "label__en": "Fish",
-          "group_by": "rarity_id"
+          "group_by": "rarity_id",
+          "tba_field": "value_per_kg",
+          "_tba_field": "2026-12-08 audit UO2-30: fish whose C$ per kg the wiki does not give yet go into their own group at the end of the list, so the list starts with fish that give a value."
         },
         {
           "key": "weight",

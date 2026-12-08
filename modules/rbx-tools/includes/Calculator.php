@@ -225,30 +225,41 @@ final class Calculator {
 			case 'ref':
 				$target = (string) $d['target'];
 				$groups = array();
+				$tba    = (string) ( $d['tba_field'] ?? '' );
 				foreach ( $ds->all( $target ) as $rid => $r ) {
 					// A mutation with no known multiplier (disputed) is left out (GR-05).
 					if ( 'MUT' === $r['entity'] && self::no_mult( $ds, $r ) ) {
 						continue;
 					}
-					$g              = ! empty( $d['group_by'] ) ? (string) ( $r['data'][ $d['group_by'] ] ?? '' ) : '';
+					// UO2-30: records without the number the result needs go into one last group.
+					$g              = '' !== $tba && ! is_numeric( $r['data'][ $tba ] ?? null ) ? "\0tba" : ( ! empty( $d['group_by'] ) ? (string) ( $r['data'][ $d['group_by'] ] ?? '' ) : '' );
 					$groups[ $g ][] = $r;
 					if ( $rid === $value ) {
 						$seed[ $target ][ $rid ] = $ds->calc_record( $r );
 					}
 				}
 				$opts  = ! empty( $d['optional'] ) ? '<option value="">' . esc_html( \RBX\Data\Content\Lang::t( (string) ( $d['none_label__en'] ?? __( 'None', 'rbx-tools' ) ) ) ) . '</option>' : '';
+				if ( isset( $groups["\0tba"] ) ) {
+					$last = $groups["\0tba"];
+					unset( $groups["\0tba"] );
+					$groups["\0tba"] = $last;
+				}
 				$count = array_sum( array_map( 'count', $groups ) );
 				$popular = '';
 				foreach ( $groups as $g => $recs ) {
 					$o = '';
 					foreach ( $recs as $r ) {
-						$text = self::option_text( $r );
+						$text = self::option_text( $ds, $r );
 						$o   .= '<option value="' . esc_attr( (string) $r['slug'] ) . '" data-id="' . esc_attr( (string) $r['id'] ) . '"' . selected( $r['id'], $value, false ) . '>' . esc_html( $text ) . '</option>';
 						// UO-32: long lists start with the items that have a full guide page.
 						$pid = (int) ( $r['post_id'] ?? 0 );
 						if ( $count > 30 && $pid && \RBX\Data\Gate\PageState::INDEX === get_post_meta( $pid, '_rbx_page_state', true ) ) {
 							$popular .= '<option value="' . esc_attr( (string) $r['slug'] ) . '" data-id="' . esc_attr( (string) $r['id'] ) . '">' . esc_html( $text ) . '</option>';
 						}
+					}
+					if ( "\0tba" === $g ) {
+						$opts .= '<optgroup label="' . esc_attr__( 'Value not on the wiki yet', 'rbx-tools' ) . '">' . $o . '</optgroup>';
+						continue;
 					}
 					$gr    = '' !== $g ? $ds->get( $g ) : null;
 					// CR-15: records without a group (e.g. lab pets with no rarity) get an "Other" group when the list is grouped.
@@ -290,12 +301,17 @@ final class Calculator {
 	 *
 	 * @param array<string, mixed> $r Record.
 	 */
-	private static function option_text( array $r ): string {
+	private static function option_text( Dataset $ds, array $r ): string {
 		foreach ( array( 'income_mult', 'value_mult' ) as $f ) {
 			$m = $r['data'][ $f ] ?? null;
 			if ( is_int( $m ) || is_float( $m ) ) {
 				return (string) $r['name'] . ' ' . \RBX\Data\Format\Number::format( $m, 'mult', \RBX\Data\Content\Lang::num() );
 			}
+		}
+		// UO2-11: a pet with no base weight on the wiki ignores the weight box; say so in the list.
+		if ( 'PET' === ( $r['entity'] ?? '' ) && null !== $ds->game()->field( 'PET', 'base_weight_kg' ) && ! is_numeric( $r['data']['base_weight_kg'] ?? null ) ) {
+			/* translators: %s: pet name */
+			return sprintf( __( '%s (weight not known yet)', 'rbx-tools' ), (string) $r['name'] );
 		}
 		return (string) $r['name'];
 	}

@@ -58,3 +58,14 @@ test( 'span wording', () => {
 	assert.equal( span( 5 * 86400 + 4 * 3600, t, 'en', null ), '5d 4h' );
 	assert.equal( span( 3 * 365 * 86400, t, 'en', null ), 'years:3|%2$s|%3$s|%4$s' );
 } );
+
+test( 'UO2-24: a swap that saves under half a second is no tip and shows "Not sooner"', () => {
+	const row = { egg: 'E', pet: 'E', url: '', zone: 'Z', income: 1, chance: 0.5, hatch: 1, time: 39.8, saved: 0.2 };
+	const r = { need: 1e12, now: 40, best: row, rows: [ row ] };
+	const x = texts( r, t, 'en', null );
+	assert.equal( x.best, 'no_best' );
+	assert.equal( x.rows[ 0 ].saved, 'not_sooner' );
+	const y = texts( { ...r, best: { ...row, saved: 0.6 }, rows: [ { ...row, saved: 0.6 } ] }, t, 'en', null );
+	assert.ok( y.best.startsWith( 'best:' ) );
+	assert.equal( y.rows[ 0 ].saved, '1s' );
+} );

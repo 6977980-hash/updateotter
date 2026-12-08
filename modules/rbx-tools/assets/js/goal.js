@@ -86,7 +86,8 @@ export function texts( r, t, locale, ladder ) {
 	let best = t.no_best;
 	if ( r.need <= 0 ) {
 		best = t.done;
-	} else if ( r.best !== null ) {
+	} else if ( r.best !== null && ( r.best.saved === null || r.best.saved >= 0.5 ) ) {
+		// UO2-24: a swap that saves under half a second (shown as "0s") is no tip.
 		const b = r.best;
 		best = b.saved === null ? fill( t.best_plain, b.egg, b.zone, sp( b.time ) ) : fill( t.best, b.egg, b.zone, sp( b.time ), sp( b.saved ) );
 	}
@@ -99,7 +100,7 @@ export function texts( r, t, locale, ladder ) {
 		odds: e.chance === null ? t.unknown : fill( t.one_in, formatValue( Math.max( 1, Math.floor( 1 / e.chance + 0.5 ) ), 'int', locale ) ),
 		hatch: e.hatch === null ? t.unknown : sp( e.hatch ),
 		time: sp( e.time ),
-		saved: e.saved === null ? '—' : ( e.saved > 0 ? sp( e.saved ) : t.not_sooner ),
+		saved: e.saved === null ? '—' : ( e.saved >= 0.5 ? sp( e.saved ) : t.not_sooner ),
 	} ) );
 	return { now, best, empty: r.need <= 0 ? t.done : t.none, rows: r.need <= 0 ? [] : rows };
 }
@@ -202,7 +203,7 @@ function init( root ) {
 		if ( announce ) {
 			clearTimeout( timer );
 			timer = setTimeout( () => {
-				live.textContent = x.now + '. ' + x.best;
+				live.textContent = x.now + ( /[.!?]$/.test( x.now ) ? ' ' : '. ' ) + x.best;
 			}, 600 );
 		}
 	};

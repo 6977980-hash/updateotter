@@ -102,3 +102,12 @@ test( 'one in N rounds and never shows 1 in 0', () => {
 	assert.equal( x.rows[ 0 ].odds, 'one_in:1|%2$s|%3$s|%4$s|%5$s' );
 	assert.equal( x.rows[ 1 ].odds, 'one_in:25|%2$s|%3$s|%4$s|%5$s' );
 } );
+
+test( 'UO2-10: an empty weakest-pet box asks for it and never says the egg does not beat it', () => {
+	for ( const speed of [ 0, 100, 5000 ] ) {
+		const x = texts( compute( data, speed, null, null, false, 10, 0.04 ), t, 'en', null );
+		assert.equal( x.gain, 'gain_ask' );
+	}
+	const y = texts( compute( data, 5000, 1e9, null, false, 10, 0.04 ), t, 'en', null );
+	assert.ok( y.gain.startsWith( 'gain_none' ) );
+} );

@@ -210,6 +210,19 @@ function init( root ) {
 		const weakest = inputs.weakest ? read( 'weakest', false ) : null;
 		const total = inputs.total ? read( 'total', false ) : null;
 		if ( speed === false || weakest === false || total === false ) {
+			// UO2-10: a bad number clears the old answer instead of leaving it on screen.
+			[ 'hunt', 'jackpot', 'gain', 'next' ].forEach( ( k ) => {
+				out[ k ].textContent = '—';
+			} );
+			body.replaceChildren();
+			empty.hidden = true;
+			if ( announce ) {
+				const bad = root.querySelector( '.rbx-calc__err:not([hidden])' );
+				clearTimeout( timer );
+				timer = setTimeout( () => {
+					live.textContent = bad ? bad.textContent : t.invalid;
+				}, 600 );
+			}
 			return;
 		}
 		const pass = !! ( inputs.pass && inputs.pass.checked );
