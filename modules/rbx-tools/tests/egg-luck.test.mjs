@@ -44,3 +44,15 @@ test( 'texts', () => {
 	assert.equal( count( 1036, t, 'en' ), '1,036 eggs' );
 	assert.equal( count( null, t, 'en' ), 'Never' );
 } );
+
+test( 'readChecked(): eggs checked must be a whole number from 1 (UO2-25)', async () => {
+	const { readChecked } = await import( '../assets/js/egg-luck.js' );
+	assert.deepEqual( readChecked( '500', 'en' ), { ok: true, value: 500, error: null } );
+	assert.equal( readChecked( '1.5K', 'en' ).value, 1500 );
+	assert.equal( readChecked( '1.000', 'id' ).value, 1000 );
+	assert.equal( readChecked( '0', 'en' ).error, 'too_small' );
+	assert.equal( readChecked( '-3', 'en' ).error, 'negative' );
+	assert.equal( readChecked( 'abc', 'en' ).error, 'invalid' );
+	assert.equal( readChecked( '', 'en' ).error, 'empty' );
+	assert.equal( readChecked( '2B', 'en' ).error, 'too_big' );
+} );

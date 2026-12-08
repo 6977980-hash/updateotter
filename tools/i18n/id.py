@@ -244,6 +244,7 @@ RBX_TOOLS = {
     'The number cannot be negative.': 'Angkanya tidak boleh negatif.',
     'Use a whole number.': 'Gunakan bilangan bulat.',
     'That number is too big.': 'Angka itu terlalu besar.',
+    'Enter 1 or more.': 'Masukkan 1 atau lebih.',
     'That number is too small.': 'Angka itu terlalu kecil.',
     'Popular': 'Populer',
     'Other': 'Lainnya',

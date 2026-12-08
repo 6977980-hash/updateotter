@@ -99,7 +99,7 @@ final class Advisor {
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'What a swap adds', 'rbx-tools' ) . '</dt><dd data-rbx-out="gain">' . esc_html( self::gain_text( $r, $t, $fmt ) ) . '</dd></div>'
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Next biome', 'rbx-tools' ) . '</dt><dd data-rbx-out="next">' . esc_html( self::next_text( $r, $t, $fmt ) ) . '</dd></div>'
 			. '</dl></div>';
-		$out .= '<h3>' . esc_html__( 'Upgrades you can reach, best first', 'rbx-tools' ) . '</h3>';
+		$out .= '<h2 class="wp-block-heading">' . esc_html__( 'Upgrades you can reach, best first', 'rbx-tools' ) . '</h2>';
 		$out .= '<p class="rbx-advisor__empty" data-rbx-empty' . ( $r['rows'] ? ' hidden' : '' ) . '>' . esc_html( null === $r['next'] ? $t['none_all'] : $t['none'] ) . '</p>';
 		$out .= '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><thead><tr>'
 			. '<th scope="col">' . esc_html__( 'Egg', 'rbx-tools' ) . '</th>'
