@@ -31,6 +31,9 @@ final class Sections {
 	/** Rows a list renders in the page; the rest load on demand (GR-24). */
 	public const LIST_ROWS = 100;
 
+	/** Bytes of template rows a page may carry inline; larger rests load from a static file (UO2-26). */
+	public const REST_INLINE_MAX = 300000;
+
 	public const NAMES = array( 'count', 'list', 'mutations', 'sizes', 'stacking', 'codes', 'updates', 'update_history', 'tier_list', 'tier_stages', 'reference_note', 'hub_tiles', 'hub_glance', 'glossary', 'biomes', 'mounts', 'game_passes', 'fusions', 'latest_update', 'top_tier', 'best_divine', 'corrections', 'image_credits', 'report_form', 'changes', 'home_games', 'home_latest', 'home_guides', 'value_leaders', 'mutation_values', 'appraise_odds', 'checked_numbers' );
 
 	/** @var array<int, string> Record IDs displayed during this request (for trust strip and last_changed). */
@@ -519,7 +522,10 @@ final class Sections {
 			}
 		}
 		if ( '' !== $rest ) {
-			$body .= '<template data-rbx-rest>' . $rest . '</template>';
+			// UO2-26: a very long rest (Fisch fish, 1,000+ rows) goes to a static file that list.js
+			// fetches on first use, so the page HTML stays small. Inline template if the write fails.
+			$src   = strlen( $rest ) > self::REST_INLINE_MAX ? self::rest_file( $game, $entity, $rest ) : '';
+			$body .= '' !== $src ? '<template data-rbx-rest data-src="' . esc_url( $src ) . '"></template>' : '<template data-rbx-rest>' . $rest . '</template>';
 		}
 
 		$chips = '';
@@ -574,6 +580,39 @@ final class Sections {
 		$top = '<a class="rbx-backtop" href="#top" hidden data-rbx-backtop>' . esc_html__( 'Back to top', 'rbx-data' ) . '</a>';
 		$note = $dash ? '<p class="rbx-note">' . esc_html__( 'A dash means the community wiki does not list that value yet.', 'rbx-data' ) . '</p>' : '';
 		return '<div class="rbx-list" data-rbx-list data-entity="' . esc_attr( strtolower( $entity ) ) . '">' . $controls . $table . $empty . $top . '</div>' . $note . self::sources_line( $game, $recs );
+	}
+
+	/**
+	 * Writes the deferred rows of a long list to uploads/rbx-rows/ (named by content hash, so a
+	 * cached page always points at rows that match it) and returns the file's URL, or '' on failure.
+	 * Files of the same list older than 14 days are removed.
+	 */
+	private static function rest_file( Game $game, string $entity, string $rows ): string {
+		$u = wp_upload_dir( null, false );
+		if ( ! empty( $u['error'] ) ) {
+			return '';
+		}
+		$dir    = trailingslashit( (string) $u['basedir'] ) . 'rbx-rows';
+		$prefix = sanitize_key( $game->key() . '-' . strtolower( $entity ) . '-' . ( Lang::is_id() ? 'id' : 'en' ) ) . '-';
+		$name   = $prefix . substr( md5( $rows ), 0, 12 ) . '.html';
+		$path   = $dir . '/' . $name;
+		if ( ! is_file( $path ) ) {
+			if ( ! wp_mkdir_p( $dir ) ) {
+				return '';
+			}
+			$tmp = $path . '.' . wp_generate_password( 6, false ) . '.tmp';
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			if ( false === file_put_contents( $tmp, $rows ) || ! rename( $tmp, $path ) ) {
+				wp_delete_file( $tmp );
+				return '';
+			}
+			foreach ( (array) glob( $dir . '/' . $prefix . '*.html' ) as $old ) {
+				if ( is_string( $old ) && $old !== $path && filemtime( $old ) < time() - 14 * DAY_IN_SECONDS ) {
+					wp_delete_file( $old );
+				}
+			}
+		}
+		return trailingslashit( (string) $u['baseurl'] ) . 'rbx-rows/' . $name;
 	}
 
 	/**
