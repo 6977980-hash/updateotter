@@ -11,6 +11,9 @@ lists.forEach( ( list, n ) => {
 	const tbody = list.querySelector( 'tbody' );
 	// GR-24: long lists send the first rows in the page and the rest in a <template>.
 	let rest = tbody.querySelector( 'template[data-rbx-rest]' );
+	// UO2-26: a very long rest is not in the page; data-src names a static file with its rows.
+	let restSrc = rest ? rest.dataset.src || '' : '';
+	let loading = null;
 	let rows = Array.from( tbody.rows );
 	const q = list.querySelector( '[data-rbx-q]' );
 	const sort = list.querySelector( '[data-rbx-sort]' );
@@ -88,9 +91,41 @@ lists.forEach( ( list, n ) => {
 	let expanded = false;
 	let order = meta;
 
+	// Fetches the rows of an external rest into the template, once. Resolves true when they are in.
+	function fetchRest() {
+		if ( ! restSrc ) {
+			return Promise.resolve( !! rest );
+		}
+		if ( ! loading ) {
+			loading = fetch( restSrc, { credentials: 'same-origin' } )
+				.then( ( res ) => ( res.ok ? res.text() : Promise.reject( res.status ) ) )
+				.then( ( html ) => {
+					const doc = new DOMParser().parseFromString( '<table><tbody>' + html + '</tbody></table>', 'text/html' );
+					rest.content.append( ...Array.from( doc.querySelectorAll( 'tbody > tr' ) ) );
+					restSrc = '';
+					return true;
+				} )
+				.catch( () => {
+					loading = null;
+					return false;
+				} );
+		}
+		return loading;
+	}
+
 	// Moves the template rows into the table, once, before anything needs the whole list.
 	function hydrate() {
 		if ( ! rest ) {
+			return;
+		}
+		if ( restSrc ) {
+			// The rows arrive later; the list is drawn again with them.
+			fetchRest().then( ( ok ) => {
+				if ( ok ) {
+					hydrate();
+					apply( false );
+				}
+			} );
 			return;
 		}
 		tbody.appendChild( rest.content );
@@ -106,9 +141,14 @@ lists.forEach( ( list, n ) => {
 	}
 
 	if ( more ) {
-		more.addEventListener( 'click', () => {
+		more.addEventListener( 'click', async () => {
 			const before = order.filter( ( m ) => m.shown ).length;
 			expanded = true;
+			if ( restSrc ) {
+				more.disabled = true;
+				await fetchRest();
+				more.disabled = false;
+			}
 			hydrate();
 			apply( false );
 			// Focus moves to the first row that just appeared, since the button hides itself.
@@ -203,10 +243,15 @@ lists.forEach( ( list, n ) => {
 		// A plain #anchor (row id) is not filter state; a row still in the template is brought in.
 		if ( window.location.hash && ! window.location.hash.includes( '=' ) ) {
 			const id = decodeURIComponent( window.location.hash.slice( 1 ) );
-			if ( rest && ! document.getElementById( id ) && rest.content.getElementById( id ) ) {
-				expanded = true;
-				hydrate();
-				requestAnimationFrame( () => document.getElementById( id )?.scrollIntoView() );
+			if ( rest && ! document.getElementById( id ) ) {
+				fetchRest().then( ( ok ) => {
+					if ( ok && rest && rest.content.getElementById( id ) ) {
+						expanded = true;
+						hydrate();
+						apply( false );
+						requestAnimationFrame( () => document.getElementById( id )?.scrollIntoView() );
+					}
+				} );
 			}
 			return;
 		}
@@ -242,6 +287,10 @@ lists.forEach( ( list, n ) => {
 		apply( true );
 		q.focus();
 	} );
+	// Start fetching an external rest as soon as someone reaches for the controls.
+	if ( restSrc ) {
+		[ 'focusin', 'pointerdown' ].forEach( ( ev ) => controls.addEventListener( ev, () => fetchRest(), { once: true } ) );
+	}
 	load();
 	apply( false );
 } );
