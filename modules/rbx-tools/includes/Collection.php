@@ -204,7 +204,7 @@ final class Collection {
 			$rar   = $ds->get( is_string( $f['data']['rarity_id'] ?? null ) ? $f['data']['rarity_id'] : null );
 			$ro    = $rar ? (int) ( $rar['data']['sort_order'] ?? 0 ) : 0;
 			$where = (string) ( $f['data']['location_text__en'] ?? '' );
-			$event = ( $rar && 'limited' === (string) $rar['slug'] ) || false !== stripos( $where, 'admin' );
+			$event = ( $rar && 'limited' === (string) $rar['slug'] ) || false !== stripos( $where, 'admin' ) || '' !== FishValue::event_label( $game, $f );
 			$parts = array();
 			if ( $g ) {
 				$names = array_map( static fn( $i ) => $groups[ $i ]['n'], $g );

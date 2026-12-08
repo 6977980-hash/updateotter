@@ -92,6 +92,60 @@ for game_dir in sorted(glob.glob(os.path.join(ROOT, 'data', '*', ''))):
         except ValueError as e:
             errors.append(f'{os.path.relpath(ap, ROOT)}: invalid JSON: {e}')
 
+
+
+def permanent(pet, drops, eggs, bios, sources):
+    """Twin of Insights::permanent(): live, and a live egg from a live zone or the lab, or a
+    fusion/ritual/lab/other source. Event-zone-only pets and pets with no known source are not."""
+    if pet['status'] != 'live':
+        return False
+    for d in drops.get(pet['id'], []):
+        e = eggs.get(d['egg_id'])
+        if d['status'] != 'live' or not e or e['status'] != 'live':
+            continue
+        if e['obtain_method'] == 'lab':
+            return True
+        if e['obtain_method'] == 'biome_spawn' and any(bios.get(b, {}).get('status') == 'live' for b in e['biome_ids'].split('|') if b):
+            return True
+    return any(s['status'] == 'live' and s['source_kind'] in ('fusion', 'ritual', 'lab', 'other') for s in sources.get(pet['id'], []))
+
+
+def tier_check(cfg_path):
+    """UO2-02 (2026-12-08): every live permanent pet that earns at least as much as the lowest
+    manually ranked S or A pet must get a tier (manual, or from the config's tier_rule), so the
+    tier list and "top earners" never again miss a new top pet."""
+    cfg = json.load(open(cfg_path, encoding='utf-8'))
+    d = os.path.join(ROOT, 'data', cfg['game_code'].lower())
+    if not os.path.exists(os.path.join(d, 'pets.csv')):
+        return
+    rd = lambda n: list(csv.DictReader(open(os.path.join(d, n), newline='', encoding='utf-8')))
+    if 'tier_list_rank' not in rd('pets.csv')[0]:
+        return
+    pets = rd('pets.csv')
+    eggs = {r['id']: r for r in rd('eggs.csv')}
+    bios = {r['id']: r for r in rd('biomes.csv')}
+    drops, sources = {}, {}
+    for r in rd('egg_drops.csv'):
+        drops.setdefault(r['pet_id'], []).append(r)
+    for r in rd('pet_sources.csv'):
+        sources.setdefault(r['pet_id'], []).append(r)
+    rule = sorted(((float(v), t) for t, v in cfg.get('tier_rule', {}).items() if isinstance(v, (int, float))), reverse=True)
+    inc = lambda p: float(p['base_income_per_s']) if re.match(r'^\d+(\.\d+)?$', p['base_income_per_s'] or '') else None
+    floor = [inc(p) for p in pets if p['tier_list_rank'] in ('S', 'A') and inc(p) is not None]
+    if not floor:
+        return
+    floor = min(floor)
+    for p in pets:
+        v = inc(p)
+        if p['tier_list_rank'] or v is None or v < floor or not permanent(p, drops, eggs, bios, sources):
+            continue
+        if not any(v >= m for m, _ in rule):
+            errors.append(f"{os.path.relpath(d, ROOT)}/pets.csv: {p['id']} {p['name']} ({p['base_income_per_s']}/s) is a live permanent pet earning as much as a ranked S/A pet but gets no tier (set tier_list_rank or fix tier_rule in {os.path.relpath(cfg_path, ROOT)})")
+
+
+for cfg_path in sorted(glob.glob(os.path.join(ROOT, 'modules', 'rbx-data', 'games', '*.json'))):
+    tier_check(cfg_path)
+
 if errors:
     print('\n'.join(errors))
     sys.exit(1)

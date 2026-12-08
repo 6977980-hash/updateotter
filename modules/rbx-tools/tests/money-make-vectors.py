@@ -27,7 +27,10 @@ def num(v):
 def build():
     locs = {r['id']: r for r in rows('locations.csv')}
     rar = {r['id']: r for r in rows('rarities.csv')}
-    fish = [r for r in rows('fish.csv') if r['status'] == 'live']
+    # Event-only rarities from the game config (Fisch: Apex Hunt fish) are left out of the tool (UO2-03).
+    with open(os.path.join(ROOT, 'modules', 'rbx-data', 'games', 'fisch.json'), encoding='utf-8') as fh:
+        event = json.load(fh)['entities']['FSH'].get('event_rarities', {})
+    fish = [r for r in rows('fish.csv') if r['status'] == 'live' and r['rarity_id'] not in event]
     count = {}
     for f in fish:
         for lid in split(f['location_ids']):

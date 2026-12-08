@@ -391,6 +391,10 @@
           "internal": true
         }
       },
+      "event_rarities": {
+        "FSCH-RAR-0011": "Apex Hunt only"
+      },
+      "_event_rarities": "2026-12-08 audit UO2-03: Apex fish spawn only during Apex Hunt events (community wiki), so they count as event-only like fish without a fishing spot: left out of the top-value list, money spots and What can I catch, and their pages carry the label.",
       "siblings_by": [
         "rarity_id"
       ]
@@ -597,7 +601,9 @@
           "type": "ref",
           "target": "FSH",
           "label__en": "Fish",
-          "group_by": "rarity_id"
+          "group_by": "rarity_id",
+          "tba_field": "value_per_kg",
+          "_tba_field": "2026-12-08 audit UO2-30: fish whose C$ per kg the wiki does not give yet go into their own group at the end of the list, so the list starts with fish that give a value."
         },
         {
           "key": "weight",

@@ -151,7 +151,8 @@ final class CatchFinder {
 			'weather' => array(),
 			'season'  => array(),
 		);
-		$fishes  = $ds->all( 'FSH', array( 'live' ) );
+		// Event-only rarities (Fisch: Apex Hunt fish) cannot be caught any time, so the tools leave them out (UO2-03).
+		$fishes  = array_filter( $ds->all( 'FSH', array( 'live' ) ), static fn( $f ) => '' === FishValue::event_label( $game, $f ) );
 		foreach ( $fishes as $f ) {
 			foreach ( (array) ( $f['data']['location_ids'] ?? array() ) as $lid ) {
 				$l = $ds->get( (string) $lid );

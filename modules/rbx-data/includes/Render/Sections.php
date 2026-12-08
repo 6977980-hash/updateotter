@@ -255,6 +255,10 @@ final class Sections {
 				continue;
 			}
 			$recs = $ds->all( $ent, array( 'live', 'limited' ) );
+			if ( 'MUT' === $ent ) {
+				// UO2-06: a mutation with no multiplier is a report, not a mutation we can count.
+				$recs = array_filter( $recs, static fn( $r ) => is_numeric( $r['data']['income_mult'] ?? null ) );
+			}
 			if ( ! $recs ) {
 				continue;
 			}
@@ -311,41 +315,77 @@ final class Sections {
 			}
 		}
 		if ( null !== $game->field( 'EGG', 'spawn_chance_prob' ) ) {
-			$rare = null;
-			foreach ( $ds->all( 'EGG', array( 'live' ) ) as $e ) {
+			// Every egg that ties for the lowest chance is named (UO2-06).
+			$rare = array();
+			$p    = null;
+			foreach ( $ds->all( 'EGG', array( 'live' ) ) as $id => $e ) {
 				$v = $e['data']['spawn_chance_prob'] ?? null;
-				if ( 'biome_spawn' === ( $e['data']['obtain_method'] ?? '' ) && is_numeric( $v ) && (float) $v > 0 && ( null === $rare || (float) $v < (float) $rare['data']['spawn_chance_prob'] ) ) {
-					$rare = $e;
+				if ( 'biome_spawn' !== ( $e['data']['obtain_method'] ?? '' ) || ! is_numeric( $v ) || (float) $v <= 0 ) {
+					continue;
+				}
+				if ( null === $p || (float) $v < $p - 1e-12 ) {
+					$p    = (float) $v;
+					$rare = array();
+				}
+				if ( abs( (float) $v - $p ) <= 1e-12 ) {
+					$rare[ (string) $id ] = $e;
 				}
 			}
 			if ( $rare ) {
-				self::show( array( (string) $rare['id'] ) );
-				$p = (float) $rare['data']['spawn_chance_prob'];
+				self::show( array_keys( $rare ) );
+				$names = implode( ', ', array_map( static fn( $e ) => (string) $e['name'], $rare ) );
 				$add(
-					__( 'Rarest biome egg (lowest spawn chance)', 'rbx-data' ),
-					sprintf(
+					1 === count( $rare ) ? __( 'Rarest biome egg (lowest spawn chance)', 'rbx-data' ) : __( 'Rarest biome eggs (lowest spawn chance, tied)', 'rbx-data' ),
+					1 === count( $rare )
 						/* translators: 1: egg name, 2: number of eggs */
-						__( '%1$s: 1 in %2$s eggs', 'rbx-data' ),
-						(string) $rare['name'],
-						number_format_i18n( floor( 1 / $p + 0.5 ) )
-					),
+						? sprintf( __( '%1$s: 1 in %2$s eggs', 'rbx-data' ), $names, number_format_i18n( floor( 1 / $p + 0.5 ) ) )
+						/* translators: 1: number of eggs, 2: number of eggs, 3: egg names */
+						: sprintf( __( '%1$s eggs at 1 in %2$s each: %3$s', 'rbx-data' ), number_format_i18n( count( $rare ) ), number_format_i18n( floor( 1 / $p + 0.5 ) ), $names ),
 					$src( 'community', '' !== $wiki ? $wiki . '/wiki/Drop_Rates' : null ),
-					(string) ( $rare['data']['last_verified'] ?? '' ),
+					self::oldest_verified( $rare ),
 					Breadcrumbs::page_url( $game->folder() . '/egg-luck' )
 				);
 			}
 		}
 		if ( null !== $game->field( 'BIO', 'unlock_speed_required' ) ) {
-			$far = null;
-			foreach ( $ds->all( 'BIO', array( 'live' ) ) as $b ) {
+			// UO2-06: the farthest permanent biome, the newest one by its update's release date, and
+			// any event biome you can reach now (limited, with a Speed), each on its own row.
+			$far    = null;
+			$new    = null;
+			$newd   = '';
+			$events = array();
+			foreach ( $ds->all( 'BIO', array( 'live', 'limited' ) ) as $b ) {
 				$v = $b['data']['unlock_speed_required'] ?? null;
-				if ( is_numeric( $v ) && ( null === $far || (float) $v > (float) $far['data']['unlock_speed_required'] ) ) {
+				if ( ! is_numeric( $v ) ) {
+					continue;
+				}
+				if ( 'limited' === $b['status'] ) {
+					$events[] = $b;
+					continue;
+				}
+				if ( null === $far || (float) $v > (float) $far['data']['unlock_speed_required'] ) {
 					$far = $b;
 				}
+				$u = $ds->get( (string) ( $b['data']['added_in_update'] ?? '' ) );
+				$d = $u ? (string) ( $u['data']['release_date'] ?? '' ) : '';
+				if ( '' !== $d && $d > $newd ) {
+					$newd = $d;
+					$new  = $b;
+				}
 			}
+			$speed_url = Breadcrumbs::page_url( $game->folder() . '/speed-calculator' );
+			$row       = static function ( string $label, array $b ) use ( $add, $fmt, $src, $speed_url ): void {
+				self::show( array( (string) $b['id'] ) );
+				$add( $label, sprintf( '%s: %s', (string) $b['name'], $fmt( (float) $b['data']['unlock_speed_required'] ) ), $src( $b['source_type'] ?? 'community', $b['data']['source_url'] ?? null ), (string) ( $b['data']['last_verified'] ?? '' ), $speed_url );
+			};
 			if ( $far ) {
-				self::show( array( (string) $far['id'] ) );
-				$add( __( 'Speed needed for the newest biome', 'rbx-data' ), sprintf( '%s: %s', (string) $far['name'], $fmt( (float) $far['data']['unlock_speed_required'] ) ), $src( $far['source_type'] ?? 'community', $far['data']['source_url'] ?? null ), (string) ( $far['data']['last_verified'] ?? '' ), Breadcrumbs::page_url( $game->folder() . '/speed-calculator' ) );
+				$row( __( 'Speed needed for the farthest biome', 'rbx-data' ), $far );
+			}
+			if ( $new && $new !== $far ) {
+				$row( __( 'Speed needed for the newest biome', 'rbx-data' ), $new );
+			}
+			foreach ( $events as $b ) {
+				$row( __( 'Speed needed for the event biome', 'rbx-data' ), $b );
 			}
 		}
 		if ( ! $rows ) {
@@ -1017,7 +1057,7 @@ final class Sections {
 		$ds    = self::ds( $game );
 		$tiers = array();
 		foreach ( $ds->all( 'PET', array( 'live', 'limited' ) ) as $id => $r ) {
-			$t = (string) ( $r['data']['tier_list_rank'] ?? '' );
+			$t = Insights::tier( $ds, $r );
 			if ( '' !== $t ) {
 				$tiers[ $t ][ $id ] = $r;
 			}
@@ -1364,15 +1404,17 @@ final class Sections {
 		}
 		$ds    = self::ds( $game );
 		$order = array_flip( array( 'S', 'A', 'B', 'C', 'D' ) );
-		$pets  = array_filter( $ds->all( 'PET', array( 'live', 'limited' ) ), static fn( $r ) => isset( $order[ (string) ( $r['data']['tier_list_rank'] ?? '' ) ] ) );
-		uasort( $pets, static fn( $a, $b ) => ( $order[ $a['data']['tier_list_rank'] ] <=> $order[ $b['data']['tier_list_rank'] ] ) ?: $ds->compare_records( $a, $b ) );
+		$pets  = array_filter( $ds->all( 'PET', array( 'live', 'limited' ) ), static fn( $r ) => isset( $order[ Insights::tier( $ds, $r ) ] ) );
+		$inc   = static fn( $r ) => is_numeric( $r['data']['base_income_per_s'] ?? null ) ? (float) $r['data']['base_income_per_s'] : 0.0;
+		// Best tier first, then highest base income, as on the tier list.
+		uasort( $pets, static fn( $a, $b ) => ( $order[ Insights::tier( $ds, $a ) ] <=> $order[ Insights::tier( $ds, $b ) ] ) ?: ( $inc( $b ) <=> $inc( $a ) ) ?: $ds->compare_records( $a, $b ) );
 		$pets = array_slice( $pets, 0, max( 1, $limit ), true );
 		if ( ! $pets ) {
 			return '';
 		}
 		$li = '';
 		foreach ( $pets as $r ) {
-			$li .= '<li>' . Ui::icon( $ds, $r, 48 ) . Ui::link( $r ) . ' <span class="rbx-chip rbx-chip--tier">' . esc_html( (string) $r['data']['tier_list_rank'] ) . '</span></li>';
+			$li .= '<li>' . Ui::icon( $ds, $r, 48 ) . Ui::link( $r ) . ' <span class="rbx-chip rbx-chip--tier">' . esc_html( Insights::tier( $ds, $r ) ) . '</span></li>';
 		}
 		return '<ol class="rbx-top">' . $li . '</ol><p><a href="' . esc_url( home_url( '/' . $game->folder() . '/tier-list/' ) ) . '">' . esc_html__( 'See the full tier list', 'rbx-data' ) . '</a></p>';
 	}
@@ -1390,13 +1432,14 @@ final class Sections {
 		$lines = array(
 			'divine'  => __( 'Best Divine pet right now:', 'rbx-data' ),
 			'eternal' => __( 'Best Eternal pet right now:', 'rbx-data' ),
+			'secret'  => __( 'Best Secret pet right now:', 'rbx-data' ),
 		);
 		$best  = array();
 		$top   = array();
 		foreach ( $ds->all( 'PET', array( 'live' ) ) as $r ) {
 			$rar  = $ds->get( (string) ( $r['data']['rarity_id'] ?? '' ) );
 			$slug = (string) ( $rar['slug'] ?? '' );
-			if ( ! isset( $lines[ $slug ] ) || '' === (string) ( $r['data']['tier_list_rank'] ?? '' ) ) {
+			if ( ! isset( $lines[ $slug ] ) || '' === Insights::tier( $ds, $r ) ) {
 				continue;
 			}
 			$st = $ds->field_state( $r, 'base_income_per_s' );
@@ -1427,9 +1470,14 @@ final class Sections {
 	private static function income_leaders( Game $game, int $limit ): string {
 		$ds   = self::ds( $game );
 		// Same pool as the tier list: ranked permanent pets, so the two pages never disagree.
-		$pets = array_filter( Insights::ranked_pets( $ds, null ), static fn( $p ) => 'live' === ( $p['record']['status'] ?? '' ) && '' !== (string) ( $p['record']['data']['tier_list_rank'] ?? '' ) );
+		$pets = array_filter( Insights::ranked_pets( $ds, null ), static fn( $p ) => 'live' === ( $p['record']['status'] ?? '' ) && '' !== Insights::tier( $ds, $p['record'] ) );
 		$all  = array_values( $pets );
-		$pets = array_slice( $all, 0, max( 3, $limit ) );
+		$cut  = max( 3, $limit );
+		// Pets that tie with the last place stay in, so a tie never hides one of them (UO2-02).
+		while ( isset( $all[ $cut ], $all[ $cut - 1 ] ) && $all[ $cut ]['income'] === $all[ $cut - 1 ]['income'] ) {
+			++$cut;
+		}
+		$pets = array_slice( $all, 0, $cut );
 		if ( count( $pets ) < 3 ) {
 			return '';
 		}
@@ -1551,8 +1599,12 @@ final class Sections {
 				: sprintf( esc_html__( '%1$s earns %2$s Cash per second and %3$s earns %4$s, so %1$s makes about %5$s times as much.', 'rbx-data' ), $la, Ui::number( $ds, $va, 'abbr' ), $lb, Ui::number( $ds, $vb, 'abbr' ), esc_html( Insights::ratio( $va / $vb ) ) );
 			if ( ! $tie ) {
 				$n = (int) ceil( $va / $vb - 1e-9 );
-				/* translators: 1: number, 2: pet, 3: pet */
-				$li[] = sprintf( esc_html__( 'In pen slots: it takes %1$s plain %2$s to earn as much as one plain %3$s.', 'rbx-data' ), esc_html( number_format_i18n( $n ) ), esc_html( $nb ), esc_html( $na ) );
+				// UO2-02: say "as much as" only when n pets match exactly; otherwise n of them earn more.
+				$li[] = Insights::same( $va / ( $vb * $n ) )
+					/* translators: 1: number, 2: pet, 3: pet */
+					? sprintf( esc_html__( 'In pen slots: it takes %1$s plain %2$s to earn as much as one plain %3$s.', 'rbx-data' ), esc_html( number_format_i18n( $n ) ), esc_html( $nb ), esc_html( $na ) )
+					/* translators: 1: number, 2: pet, 3: pet, 4: number */
+					: sprintf( esc_html__( 'In pen slots: one plain %3$s earns more than %4$s plain %2$s, so you need %1$s plain %2$s to beat it.', 'rbx-data' ), esc_html( number_format_i18n( $n ) ), esc_html( $nb ), esc_html( $na ), esc_html( number_format_i18n( $n - 1 ) ) );
 			}
 			$ha = self::how_to_get( $ds, $a );
 			$hb = self::how_to_get( $ds, $b );

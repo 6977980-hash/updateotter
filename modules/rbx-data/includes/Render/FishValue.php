@@ -99,7 +99,7 @@ final class FishValue {
 			if ( '' !== $rarity && $rarity !== (string) ( $f['data']['rarity_id'] ?? '' ) ) {
 				continue;
 			}
-			if ( $spots_only && ! array_filter( (array) ( $f['data']['location_ids'] ?? array() ) ) ) {
+			if ( $spots_only && ( ! array_filter( (array) ( $f['data']['location_ids'] ?? array() ) ) || '' !== self::event_label( $game, $f ) ) ) {
 				continue;
 			}
 			// Our QA: the wiki's lightest <= average <= heaviest, else its weights contradict each other.
@@ -127,6 +127,16 @@ final class FishValue {
 		return $out;
 	}
 
+	/**
+	 * The event label of a fish whose rarity the game config marks event-only (Fisch: Apex = Apex
+	 * Hunt spawns), else ''. Such fish have a spot but cannot be caught any time (UO2-03).
+	 */
+	public static function event_label( Game $game, array $fish ): string {
+		$map = (array) ( $game->entity( 'FSH' )['event_rarities'] ?? array() );
+		$rid = (string) ( $fish['data']['rarity_id'] ?? '' );
+		return '' !== $rid && isset( $map[ $rid ] ) ? (string) $map[ $rid ] : '';
+	}
+
 	/** False when the wiki's lightest, average and heaviest weights contradict each other. */
 	public static function weights_ok( array $fish ): bool {
 		$d   = $fish['data'];
@@ -145,7 +155,7 @@ final class FishValue {
 			return '';
 		}
 		$ds   = Repository::dataset( $game );
-		// Fish you can go and catch: event-only and admin fish (no fishing spot) are left out.
+		// Fish you can go and catch: event-only fish (no fishing spot, or an event rarity such as Apex) are left out.
 		$all  = self::valued( $game, $rarity, true );
 		$rows = array_slice( $all, 0, max( 3, $limit ) );
 		if ( count( $rows ) < 3 ) {

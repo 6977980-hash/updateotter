@@ -66,9 +66,24 @@ function init( root ) {
 	const update = ( announce ) => {
 		const p = parseNumber( input.value, cfg.locale, cfg.ladder, '', { max: 1e21 } );
 		if ( ! p.ok ) {
-			err.textContent = t[ p.error ] || t.invalid;
+			// UO2-09: show the error and clear the old result, so it never looks like an answer.
+			const msg = t[ p.error ] || t.invalid;
+			err.textContent = msg;
 			err.hidden = false;
 			input.setAttribute( 'aria-invalid', 'true' );
+			far.textContent = '—';
+			nextEl.textContent = '—';
+			body.replaceChildren();
+			rows.forEach( ( tr ) => {
+				tr.classList.remove( 'is-reached' );
+				tr.querySelector( '[data-rbx-reach]' ).textContent = '—';
+			} );
+			if ( announce ) {
+				clearTimeout( timer );
+				timer = setTimeout( () => {
+					live.textContent = msg;
+				}, 600 );
+			}
 			return;
 		}
 		err.hidden = true;

@@ -216,7 +216,8 @@ final class Goal {
 		$best = $t['no_best'];
 		if ( $r['need'] <= 0 ) {
 			$best = $t['done'];
-		} elseif ( null !== $r['best'] ) {
+		} elseif ( null !== $r['best'] && ( null === $r['best']['saved'] || $r['best']['saved'] >= 0.5 ) ) {
+			// UO2-24: a swap that saves under half a second (shown as "0s") is no tip.
 			$b    = $r['best'];
 			$best = null === $b['saved']
 				? self::fill( $t['best_plain'], $b['egg'], $b['zone'], $span( $b['time'] ) )
@@ -233,7 +234,7 @@ final class Goal {
 				'odds'  => null === $e['chance'] ? $t['unknown'] : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ),
 				'hatch' => null === $e['hatch'] ? $t['unknown'] : $span( $e['hatch'] ),
 				'time'  => $span( $e['time'] ),
-				'saved' => null === $e['saved'] ? '—' : ( $e['saved'] > 0 ? $span( $e['saved'] ) : $t['not_sooner'] ),
+				'saved' => null === $e['saved'] ? '—' : ( $e['saved'] >= 0.5 ? $span( $e['saved'] ) : $t['not_sooner'] ),
 			);
 		}
 		return array(

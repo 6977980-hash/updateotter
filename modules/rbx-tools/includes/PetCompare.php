@@ -164,7 +164,7 @@ final class PetCompare {
 				'n'      => (string) $rec['name'],
 				'u'      => self::url( $rec ),
 				'rarity' => $rar ? (string) $rar['name'] : '—',
-				'tier'   => '' !== (string) ( $rec['data']['tier_list_rank'] ?? '' ) ? (string) $rec['data']['tier_list_rank'] : ( 'limited' === $rec['status'] ? $t['limited'] : '—' ),
+				'tier'   => '' !== ( $tier = Insights::tier( $ds, $rec ) ) ? $tier : ( 'limited' === $rec['status'] ? $t['limited'] : '—' ),
 				'i'      => $p['income'],
 				'it'     => self::fill( $t['per_s'], $fmt( $p['income'] ) ),
 				'hr'     => $fmt( $p['income'] * 3600 ),

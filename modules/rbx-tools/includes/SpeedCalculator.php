@@ -91,18 +91,20 @@ final class SpeedCalculator {
 
 	/**
 	 * Live biomes with a Speed requirement, in Speed order, and the live biome eggs with a Speed reward.
+	 * A limited biome with a Speed (an event zone such as Tundra) is in too, named "(event)" (UO2-09).
 	 *
 	 * @return array{zones: array<int, array{name: string, speed: float}>, eggs: array<int, array{name: string, zone: int, reward: float}>}
 	 */
 	public static function data( Dataset $ds ): array {
 		$zones = array();
 		$index = array();
-		foreach ( $ds->all( 'BIO', array( 'live' ) ) as $id => $b ) {
+		foreach ( $ds->all( 'BIO', array( 'live', 'limited' ) ) as $id => $b ) {
 			$s = $b['data']['unlock_speed_required'] ?? null;
 			if ( is_numeric( $s ) ) {
 				$zones[] = array(
 					'id'    => (string) $id,
-					'name'  => (string) $b['name'],
+					/* translators: %s: biome name */
+					'name'  => 'limited' === $b['status'] ? sprintf( __( '%s (event)', 'rbx-tools' ), (string) $b['name'] ) : (string) $b['name'],
 					'speed' => (float) $s,
 				);
 			}
