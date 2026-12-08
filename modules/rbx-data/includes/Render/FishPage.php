@@ -147,6 +147,11 @@ final class FishPage {
 		$d     = $rec['data'];
 		$items = array();
 		$where = FishValue::where( $ds, $rec );
+		$event = FishValue::event_label( $ds->game(), $rec );
+		if ( '' !== $event ) {
+			// UO2-03: an event rarity (Fisch Apex) spawns only while its event runs.
+			$items[] = '<strong>' . esc_html( $event ) . '</strong>: ' . esc_html__( 'this fish only spawns while that event is on, so our top lists and fishing tools leave it out', 'rbx-data' );
+		}
 		$items[] = esc_html__( 'Go to', 'rbx-data' ) . ': <strong>' . $where . '</strong>';
 		$rule = (string) ( $d['bait_rule'] ?? 'unknown' );
 		if ( 'none' === $rule ) {

@@ -22,6 +22,7 @@ namespace RBX\Tools;
 use RBX\Data\Api;
 use RBX\Data\Data\Dataset;
 use RBX\Data\Format\Number;
+use RBX\Data\Render\FishValue;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -164,6 +165,9 @@ final class MoneySpots {
 		$fish = array();
 		$k    = 0;
 		foreach ( $ds->all( 'FSH', array( 'live' ) ) as $f ) {
+			if ( '' !== FishValue::event_label( $game, $f ) ) {
+				continue;
+			}
 			$l = array();
 			foreach ( (array) ( $f['data']['location_ids'] ?? array() ) as $lid ) {
 				$loc = $ds->get( (string) $lid );

@@ -391,6 +391,10 @@
           "internal": true
         }
       },
+      "event_rarities": {
+        "FSCH-RAR-0011": "Apex Hunt only"
+      },
+      "_event_rarities": "2026-12-08 audit UO2-03: Apex fish spawn only during Apex Hunt events (community wiki), so they count as event-only like fish without a fishing spot: left out of the top-value list, money spots and What can I catch, and their pages carry the label.",
       "siblings_by": [
         "rarity_id"
       ]
