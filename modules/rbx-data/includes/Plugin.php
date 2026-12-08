@@ -61,6 +61,7 @@ final class Plugin {
 		add_action( 'init', array( $this, 'maybe_regate' ), 21 );
 		add_action( self::REGATE_HOOK, array( $this, 'regate' ) );
 		add_action( 'rbx_data_prune', array( $this, 'prune' ) );
+		add_action( 'rbx_notifier_game_polled', array( Codes\AutoCheck::class, 'polled' ), 10, 2 );
 		add_filter( 'pre_delete_post', array( $this, 'guard_delete' ), 10, 2 );
 
 		Security\Hardening::boot();

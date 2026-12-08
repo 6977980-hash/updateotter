@@ -26,7 +26,7 @@ final class CheckLog {
 	}
 
 	/** @param array<string, string> $row checked_on (Y-m-d H:i), checked_by, channels_checked, result, note. */
-	public static function add( Game $game, array $row ): int {
+	public static function add( Game $game, array $row, bool $ping = true ): int {
 		global $wpdb;
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			self::table(),
@@ -40,7 +40,9 @@ final class CheckLog {
 			)
 		);
 		$id = (int) $wpdb->insert_id;
-		\RBX\Data\Index\IndexNow::codes_checked( $game );
+		if ( $ping ) {
+			\RBX\Data\Index\IndexNow::codes_checked( $game );
+		}
 		return $id;
 	}
 
@@ -57,6 +59,13 @@ final class CheckLog {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$v = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(checked_on) FROM %i WHERE game = %s', self::table(), $game->code() ) );
 		return '' === $v ? '' : substr( $v, 0, 10 );
+	}
+
+	/** Newest checked_on as 'Y-m-d H:i:s' (UTC), or '' (UO2-07: the codes page shows the time). */
+	public static function last_checked_at( Game $game ): string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(checked_on) FROM %i WHERE game = %s', self::table(), $game->code() ) );
 	}
 
 	public static function days_since( Game $game ): ?int {

@@ -876,15 +876,14 @@ final class Sections {
 	}
 
 	/**
-	 * "Last checked: 24 Oct 2026, 19:00 UTC" (GR-22): the newer of the codes check log (a date)
-	 * and `_meta.codes_checked_at` (a UTC time).
+	 * "Last checked: 24 Oct 2026, 19:00 UTC" (GR-22): the newer of the codes check log (manual
+	 * checks and the daily auto check of the official game page, UO2-07) and `_meta.codes_checked_at`.
 	 */
 	private static function codes_checked_line( Dataset $ds, string $log_date ): string {
-		$at = (string) ( $ds->meta( 'codes_checked_at' ) ?? '' );
-		$t  = '' !== $at ? (int) strtotime( $at ) : 0;
-		if ( '' !== $log_date && ( ! $t || $log_date > gmdate( 'Y-m-d', $t ) ) ) {
-			return '<p class="rbx-meta">' . esc_html__( 'Last checked:', 'rbx-data' ) . ' ' . Ui::date( $log_date ) . '</p>';
-		}
+		unset( $log_date );
+		$log = CheckLog::last_checked_at( $ds->game() );
+		$at  = (string) ( $ds->meta( 'codes_checked_at' ) ?? '' );
+		$t   = max( '' !== $log ? (int) strtotime( $log . ' UTC' ) : 0, '' !== $at ? (int) strtotime( $at . ' UTC' ) : 0 );
 		if ( ! $t ) {
 			return '';
 		}
@@ -1669,9 +1668,11 @@ final class Sections {
 		if ( ! $rows ) {
 			return '<p class="rbx-empty">' . esc_html__( 'No corrections so far.', 'rbx-data' ) . '</p>';
 		}
-		$tr = '';
+		$tr     = '';
+		$newest = '';
 		foreach ( $rows as $r ) {
-			$game = Loader::by_code( (string) $r['game'] );
+			$newest = max( $newest, substr( (string) $r['changed_at'], 0, 10 ) );
+			$game   = Loader::by_code( (string) $r['game'] );
 			if ( ! $game ) {
 				continue;
 			}
@@ -1680,7 +1681,9 @@ final class Sections {
 			$def = $rec ? ( $game->field( (string) $rec['entity'], (string) $r['field'] ) ?? array() ) : array();
 			$tr .= '<tr><td>' . Ui::date( substr( (string) $r['changed_at'], 0, 10 ) ) . '</td><th scope="row">' . ( $rec ? Ui::link( $rec ) : esc_html( (string) $r['record_id'] ) ) . '</th><td>' . esc_html( $rec ? $game->label( (string) $rec['entity'], (string) $r['field'] ) : (string) $r['field'] ) . '</td><td>' . Ui::raw( $ds, $def, self::decode( $r['old_value'] ), false ) . '</td><td>' . Ui::raw( $ds, $def, self::decode( $r['new_value'] ), false ) . '</td><td>' . esc_html( $game->name() ) . '</td></tr>';
 		}
-		return '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Corrections', 'rbx-data' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Date', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Item', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Field', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Old', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'New', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Game', 'rbx-data' ) . '</th></tr></thead><tbody>' . $tr . '</tbody></table></div>';
+		return '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Corrections', 'rbx-data' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Date', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Item', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Field', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Old', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'New', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Game', 'rbx-data' ) . '</th></tr></thead><tbody>' . $tr . '</tbody></table></div>'
+			/* translators: %s: date */
+			. ( '' !== $newest ? '<p><em>' . sprintf( esc_html__( 'Last updated %s (newest entry).', 'rbx-data' ), Ui::date( $newest ) ) . '</em></p>' : '' );
 	}
 
 	/**
@@ -1757,11 +1760,13 @@ final class Sections {
 				$u   = $sec && 'updates' === ( $sec['type'] ?? '' ) ? Ui::updates_url( $game ) : Breadcrumbs::page_url( $game->folder() . '/' . $s );
 				if ( '' !== $u && $sec ) {
 					$links .= '<li><a href="' . esc_url( $u ) . '">' . esc_html( Lang::t( (string) $sec['label__en'] ) ) . '</a></li>';
-					if ( 'tool' === ( $sec['type'] ?? '' ) && count( $popular ) < 3 ) {
+					// UO2-22: "Popular now" links only games we keep in search (reference games are noindex).
+					$ref = ! empty( $game->raw()['reference'] );
+					if ( ! $ref && 'tool' === ( $sec['type'] ?? '' ) && count( $popular ) < 3 ) {
 						/* translators: %s: short game name */
 						$popular[] = '<a href="' . esc_url( $u ) . '">' . esc_html( sprintf( __( '%s calculator', 'rbx-data' ), $game->short_name() ) ) . '</a>';
 					}
-					if ( 'tier-list' === $s && count( $popular ) < 3 ) {
+					if ( ! $ref && 'tier-list' === $s && count( $popular ) < 3 ) {
 						/* translators: %s: short game name */
 						$popular[] = '<a href="' . esc_url( $u ) . '">' . esc_html( sprintf( __( '%s tier list', 'rbx-data' ), $game->short_name() ) ) . '</a>';
 					}
@@ -1771,7 +1776,7 @@ final class Sections {
 			if ( '' !== $gu ) {
 				$links .= '<li><a href="' . esc_url( $gu ) . '">' . esc_html__( 'Guides', 'rbx-data' ) . '</a></li>';
 			}
-			$lc   = Changelog::last_changed( array_keys( self::ds( $game )->records() ) );
+			$lc   = Ui::game_updated( $game );
 			$mono = mb_strtoupper( mb_substr( $game->short_name(), 0, 1 ) );
 			$out .= '<li class="rbx-game-card" style="--game-accent:' . esc_attr( $game->accent() ) . '"><span class="rbx-game-card__mono" aria-hidden="true">' . esc_html( $mono ) . '</span><h3><a href="' . esc_url( $hub ) . '">' . esc_html( $game->name() ) . '</a></h3>' . ( $lc ? '<p class="rbx-meta">' . esc_html__( 'Updated', 'rbx-data' ) . ' ' . Ui::date( substr( (string) $lc, 0, 10 ) ) . '</p>' : '' ) . ( '' !== $links ? '<ul class="rbx-game-card__links">' . $links . '</ul>' : '' ) . '</li>';
 		}

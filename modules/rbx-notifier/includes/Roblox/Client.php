@@ -35,7 +35,7 @@ final class Client {
 	 * kind: ok | shape_error | rate_limited | server_error | config_error.
 	 *
 	 * @param string[] $ids Universe IDs.
-	 * @return array{kind: string, http: int, ms: int, games: array<string, array{id: string, root_place_id: string, name: string, updated: string}>, retry_after: int|null, ratelimit_remaining: string, ratelimit_reset: string, error: string}
+	 * @return array{kind: string, http: int, ms: int, games: array<string, array{id: string, root_place_id: string, name: string, updated: string, description?: string}>, retry_after: int|null, ratelimit_remaining: string, ratelimit_reset: string, error: string}
 	 */
 	public static function games( array $ids ): array {
 		$out = array(
@@ -89,6 +89,8 @@ final class Client {
 				'root_place_id' => (string) ( $g['rootPlaceId'] ?? '' ),
 				'name'          => sanitize_text_field( (string) ( $g['name'] ?? '' ) ),
 				'updated'       => gmdate( 'Y-m-d\TH:i:s\Z', $ts ),
+				// UO2-07: the official game description, read by the daily codes check in RBX Data.
+				'description'   => substr( sanitize_textarea_field( (string) ( $g['description'] ?? '' ) ), 0, 4000 ),
 			);
 		}
 		$missing = array_diff( $ids, array_keys( $out['games'] ) );

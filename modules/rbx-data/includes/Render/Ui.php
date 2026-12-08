@@ -299,6 +299,21 @@ final class Ui {
 		return $t ? '<time datetime="' . esc_attr( gmdate( 'c', $t ) ) . '">' . esc_html( wp_date( 'j M Y, H:i', $t, new \DateTimeZone( 'UTC' ) ) ) . ' UTC</time>' : '';
 	}
 
+	/**
+	 * UO2-22: one "Updated" date per game for the home cards and the site nav: the newest change
+	 * to any of its records (Y-m-d, or ''). Cached for an hour; an import purges the page cache anyway.
+	 */
+	public static function game_updated( Game $game ): string {
+		$key = 'rbx_game_upd_' . $game->key();
+		$v   = get_transient( $key );
+		if ( false === $v ) {
+			$lc = \RBX\Data\Db\Changelog::last_changed( array_keys( \RBX\Data\Data\Repository::dataset( $game )->records() ) );
+			$v  = $lc ? substr( (string) $lc, 0, 10 ) : '';
+			set_transient( $key, $v, HOUR_IN_SECONDS );
+		}
+		return (string) $v;
+	}
+
 	/** CC BY-SA credit under a data table or card (UO-04): the wiki data's licence carries over. */
 	public static function license_line( Game $game ): string {
 		if ( '' === $game->wiki_url() ) {

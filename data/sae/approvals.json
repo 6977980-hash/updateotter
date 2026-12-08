@@ -4,7 +4,7 @@
     "community_required": "Seed data from the Fandom wiki (CC BY-SA). Values show 'Source: community wiki'; owner decision 2026-10-23: pages index on wiki data once Ali has reviewed our own note (notes_reviewed_by=ali), no in-game screenshot required.",
     "rarity_order": "Wiki values kept as reported; flagged for Ali's in-game check list.",
     "meta_provenance": "calc_defaults is our own editorial choice, not a game fact.",
-    "large_change": "Light Dove and Flame Sprite base income fixed from 225 to 225000: our seed dropped the 'k' from the wiki's $225k/s (the egg's cash reward on the wiki is 100x that value, like every other biome egg). 2026-10-25: four base incomes follow the wiki pet data module (admin-protected, edited 24 Oct 2026): Night Fang 4M to 160K (matches its 16M egg reward, so a correction), Toxic Hedgehog 1.75B to 1.75M (wiki typo fix, correction), Spirit World Guardian 26B to 15B and Voidseer Pumpkin 12.5B to 14B (wiki changed both; not tied to an update because the game did not say). 2026-12-08 audit UO2-12: Luminous (SAE-MUT-0012) moves from limited to draft: no multiplier and the community wiki has no Luminous mutation (Luminous pets are separate pets), so it is a report we do not count; the mutations page says so.",
+    "large_change": "Light Dove and Flame Sprite base income fixed from 225 to 225000: our seed dropped the 'k' from the wiki's $225k/s (the egg's cash reward on the wiki is 100x that value, like every other biome egg). 2026-10-25: four base incomes follow the wiki pet data module (admin-protected, edited 24 Oct 2026): Night Fang 4M to 160K (matches its 16M egg reward, so a correction), Toxic Hedgehog 1.75B to 1.75M (wiki typo fix, correction), Spirit World Guardian 26B to 15B and Voidseer Pumpkin 12.5B to 14B (wiki changed both; not tied to an update because the game did not say). 2026-12-08 audit UO2-12: Luminous (SAE-MUT-0012) moves from limited to draft: no multiplier and the community wiki has no Luminous mutation (Luminous pets are separate pets), so it is a report we do not count; the mutations page says so. 2026-12-08 audit UO2-01/33: Alien Planet speed requirement 250B to 150B (wiki zone page and Biomes list both say 150B since late Nov / 3 Dec; logged as a correction). Spirit World Guardian keeps 15B (wiki pet data module) but is fusion only now (SAE-FUS-0004).",
     "outlier": "Egg spawn chances (spawn_chance_prob, 2026-10-24) are per-biome shares from the wiki Drop Rates list (game files). They do not follow rarity across biomes, so rarity outlier flags are expected.",
     "slug_change": "2026-10-25: the wiki renamed Abomination Kong to Gorillastein (same pet, same income). The record keeps its ID; the old pet and egg slugs stay in slug_history so the old URLs 301 to the new ones.",
     "stale": "2026-11-24, Ali chose 'both' on the stale-records card: the seed rows' last_verified (2026-10-23/24) passed the 30-day freshness window on 2026-11-23. Approving the warning lets new imports run; it does not change page states (PageState I-2 still applies). The watcher is re-checking the stale records against the wiki and bumps last_verified only where the wiki still matches (follow-up PR)."
@@ -20,13 +20,15 @@
     "SAE-PET-0213",
     "SAE-PET-0225",
     "SAE-PET-0228",
-    "SAE-MUT-0012"
+    "SAE-MUT-0012",
+    "SAE-BIO-0015"
   ],
   "corrections": [
     "SAE-PET-0089:base_income_per_s",
     "SAE-PET-0090:base_income_per_s",
     "SAE-PET-0131:base_income_per_s",
-    "SAE-PET-0213:base_income_per_s"
+    "SAE-PET-0213:base_income_per_s",
+    "SAE-BIO-0015:unlock_speed_required"
   ],
   "missing": {
     "SAE-DRP-0218": "draft",

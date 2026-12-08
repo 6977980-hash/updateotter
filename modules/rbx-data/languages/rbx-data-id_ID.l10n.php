@@ -75,6 +75,7 @@ return array( 'domain' => 'rbx-data', 'language' => 'id_ID', 'plural-forms' => '
 	'Item removed' => 'Item sudah dihapus',
 	'Last checked:' => 'Terakhir dicek:',
 	'Last tested' => 'Terakhir dites',
+	'Last updated %s (newest entry).' => 'Terakhir diperbarui %s (entri terbaru).',
 	'Latest publish on Roblox' => 'Rilis terbaru di Roblox',
 	'Latest update' => 'Update terbaru',
 	'Latest updates' => 'Update terbaru',
