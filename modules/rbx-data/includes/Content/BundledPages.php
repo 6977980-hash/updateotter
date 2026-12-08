@@ -167,7 +167,11 @@ final class BundledPages {
 	 *
 	 * @return array<string, mixed> Saved state.
 	 */
-	public static function sync( bool $force = false ): array {
+	/**
+	 * @param array<int, string> $force_paths Paths written even when the Page looks hand edited
+	 *                                         (launch step `pages_force`, audit 2026-12-08 Phase 3).
+	 */
+	public static function sync( bool $force = false, array $force_paths = array() ): array {
 		$written = array();
 		$skipped = array();
 		foreach ( self::files() as $path => $file ) {
@@ -214,7 +218,7 @@ final class BundledPages {
 			// WordPress's own draft privacy page counts as a skeleton too.
 			$skeleton = str_contains( (string) $page->post_content, 'rbx-todo' ) || ( (int) get_option( 'wp_page_for_privacy_policy' ) === $page->ID && 'draft' === $page->post_status );
 			$ours     = ( '' === $last && $skeleton ) || $last === $cur;
-			if ( ! $ours && ! $force ) {
+			if ( ! $ours && ! $force && ! in_array( $path, $force_paths, true ) ) {
 				$skipped[ $path ] = 'edited in WordPress after the last sync; not overwritten';
 				continue;
 			}
