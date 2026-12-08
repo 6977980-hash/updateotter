@@ -295,6 +295,7 @@ final class EggLuck {
 			'invalid'        => __( 'Use digits, like 100 or 1.5K.', 'rbx-tools' ),
 			'negative'       => __( 'The number cannot be negative.', 'rbx-tools' ),
 			'too_big'        => __( 'That number is too big.', 'rbx-tools' ),
+			'too_small'      => __( 'Enter 1 or more.', 'rbx-tools' ),
 			'ambiguous'      => __( 'Use a dot for decimals, like 1.5.', 'rbx-tools' ),
 		);
 	}

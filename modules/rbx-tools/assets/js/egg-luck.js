@@ -43,6 +43,12 @@ export function oneIn( p, t, locale ) {
 	return fill( t.one_in_pct, formatValue( Math.max( 1, Math.floor( 1 / p + 0.5 ) ), 'int', locale ), formatValue( p, 'prob', locale ) );
 }
 
+// The "eggs checked" box (UO2-25): a whole number from 1 to 1e9, or a parse error code.
+export function readChecked( text, locale ) {
+	const p = parseNumber( text, locale, null, '', { min: 1, max: 1e9 } );
+	return p.ok ? { ok: true, value: Math.floor( p.value ), error: null } : p;
+}
+
 export function count( n, t, locale ) {
 	return n === null ? t.never : fill( n === 1 ? t.egg_one : t.eggs_n, formatValue( n, 'int', locale ) );
 }
@@ -66,8 +72,10 @@ function init( root ) {
 	const err = document.getElementById( inputs.n.id + '-e' );
 	let timer;
 
+	// UO2-25: a bad count shows the error and blanks only the answer that uses it; the
+	// per-egg odds still follow the egg box.
 	const readN = () => {
-		const p = parseNumber( inputs.n.value, cfg.locale, null, '', { max: 1e9 } );
+		const p = readChecked( inputs.n.value, cfg.locale );
 		if ( ! p.ok ) {
 			err.textContent = t[ p.error ] || t.invalid;
 			err.hidden = false;
@@ -76,27 +84,32 @@ function init( root ) {
 		}
 		err.hidden = true;
 		inputs.n.removeAttribute( 'aria-invalid' );
-		return Math.floor( p.value );
+		return p.value;
 	};
 
 	const update = ( announce ) => {
 		const egg = cfg.eggs[ Number( inputs.egg.value ) ];
 		const mut = inputs.mut && inputs.mut.value !== '' ? cfg.muts[ Number( inputs.mut.value ) ] : null;
 		const n = readN();
-		if ( ! egg || n === null ) {
+		if ( ! egg ) {
 			return;
 		}
-		const r = compute( egg.chance, mut, n, cfg.targets );
+		const r = compute( egg.chance, mut, n === null ? 0 : n, cfg.targets );
 		out.each.textContent = oneIn( r.p, t, cfg.locale );
 		out.n50.textContent = count( r.need[ 0 ], t, cfg.locale );
 		out.n90.textContent = count( r.need[ 1 ], t, cfg.locale );
 		out.n99.textContent = count( r.need[ 2 ], t, cfg.locale );
-		out.after_label.textContent = fill( t.after_label, formatValue( n, 'int', cfg.locale ) );
-		out.after.textContent = formatValue( r.after, 'prob', cfg.locale );
+		if ( n === null ) {
+			out.after_label.textContent = fill( t.after_label, '—' );
+			out.after.textContent = '—';
+		} else {
+			out.after_label.textContent = fill( t.after_label, formatValue( n, 'int', cfg.locale ) );
+			out.after.textContent = formatValue( r.after, 'prob', cfg.locale );
+		}
 		if ( announce ) {
 			clearTimeout( timer );
 			timer = setTimeout( () => {
-				live.textContent = fill( t.live, out.each.textContent, out.n90.textContent );
+				live.textContent = n === null ? err.textContent : fill( t.live, out.each.textContent, out.n90.textContent );
 			}, 600 );
 		}
 	};

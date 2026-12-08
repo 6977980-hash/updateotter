@@ -9,6 +9,7 @@ return array( 'domain' => 'rbx-tools', 'language' => 'id_ID', 'plural-forms' => 
 	'Copy link' => 'Salin link',
 	'Data version %s' => 'Versi data %s',
 	'Each mutation counts once. Pick a different one.' => 'Tiap mutasi hanya dihitung sekali. Pilih yang lain.',
+	'Enter 1 or more.' => 'Masukkan 1 atau lebih.',
 	'Enter a number.' => 'Masukkan angka.',
 	'Fix the highlighted field to update' => 'Perbaiki kolom yang ditandai agar hasilnya diperbarui',
 	'Formula last checked in game: %s' => 'Rumus terakhir dicek di game: %s',
