@@ -240,10 +240,11 @@ final class FusionPlanner {
 		);
 	}
 
-	/** Pet page URL, or '' while the page is not published. */
+	/** Pet page URL, or '' while the page is not published (or is noindex, UO2-17). */
 	private static function url( array $rec ): string {
 		$pid = (int) ( $rec['post_id'] ?? 0 );
-		return $pid && 'publish' === get_post_status( $pid ) ? (string) get_permalink( $pid ) : '';
+		// UO2-17: no link to a noindex pet page (same rule as the lists).
+		return $pid && 'publish' === get_post_status( $pid ) && ( \RBX\Data\Render\Ui::indexable( $pid ) || ! \RBX\Data\Render\Seo::unlink_noindex( $rec ) ) ? (string) get_permalink( $pid ) : '';
 	}
 
 	/** Plain-text "where to get it": the egg and its biome with the Speed it needs, or the source note. */

@@ -241,6 +241,7 @@
     },
     "UPD": {
       "tab": "updates", "post_type": "rbx_update", "path": "updates", "label__en": "Update", "plural__en": "Updates", "named": false, "slugged": true, "page": true,
+      "thin_update": { "min_items": 10, "min_summary_words": 150, "_decision": "Audit 2026-12-08 UO2-21 (Ali approved all phases): an update page that lists fewer than 10 items and has a short summary (Update 5, Update 8, Halloween Part 2) is thin, so it stays noindex (I-10) until it has more. Pages stay for visitors." },
       "fields": {
         "title__en": { "type": "text", "label__en": "Title", "required": true },
         "release_date": { "type": "date", "label__en": "Release date", "required_for_index": true },

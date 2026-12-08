@@ -1,4 +1,5 @@
 {
+  "_h2": "Audit 2026-12-08 H2 (Ali approved): rainbow/golden/silver mutations, the guides hub, checked numbers and the collection tracker added.",
   "_about": "Recovery Step 1 (Ali approved 2026-12-07, plan gag-seo/gsc/2026-12-07-recovery/PLAN.md): the sitemap lists only the strongest pages so Google spends its visits on them. A page left out here keeps its index/noindex state and its links; it is only not offered in the sitemap. Pick by GSC history (clicks/impressions Oct-Dec 2026). Remove this file to go back to the old sitemap (every indexable page).",
   "paths": [
     "",
@@ -49,6 +50,12 @@
     "steal-an-egg/mutations/spirit-bloom",
     "steal-an-egg/mutations/fractured",
     "steal-an-egg/mutations/parasite",
+    "steal-an-egg/mutations/rainbow",
+    "steal-an-egg/mutations/golden",
+    "steal-an-egg/mutations/silver",
+    "steal-an-egg/guides",
+    "steal-an-egg/checked-numbers",
+    "steal-an-egg/collection-tracker",
     "steal-an-egg/updates/2026-11-13-alien-planet",
     "id/steal-an-egg/calculator"
   ],
@@ -59,5 +66,7 @@
   "new_items_days": 30,
   "_stubs": "Item pages that are noindex because required data is missing (gate reason I-1, e.g. a pet with no rarity): lists show the name without a link, and the page answers 410 Gone so Google stops crawling it. Once the data lands the page is 200 again.",
   "stubs_unlink": true,
-  "stubs_gone": true
+  "stubs_gone": true,
+  "_noindex_unlink": "Audit 2026-12-08 UO2-17 (decision H4 b, Ali approved): a noindex page of these games/entities is shown as plain text in lists and other pages (no link), so crawlers spend visits on indexable pages. It gets its link back as soon as it indexes. Remove this key to link them again (nofollow).",
+  "noindex_unlink": { "games": ["SAE"], "entities": ["PET", "EGG", "MUT"] }
 }

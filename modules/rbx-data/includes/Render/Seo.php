@@ -1080,6 +1080,22 @@ final class Seo {
 		return null !== $f && ! empty( $f['stubs_unlink'] ) && self::is_stub( $post_id );
 	}
 
+	/**
+	 * UO2-17 (audit 2026-12-08, decision H4 b): a noindex item page of these games and entities
+	 * (content/sitemap.json `noindex_unlink`) is shown as plain text in lists and on other pages,
+	 * so crawlers spend their visits on indexable pages. The page itself stays for visitors and
+	 * gets its link back as soon as the gate indexes it. The caller checks the page is noindex.
+	 *
+	 * @param array<string, mixed> $rec Record.
+	 */
+	public static function unlink_noindex( array $rec ): bool {
+		$f    = self::focus();
+		$rule = null !== $f ? (array) ( $f['noindex_unlink'] ?? array() ) : array();
+		return $rule
+			&& in_array( (string) ( $rec['game'] ?? '' ), array_map( 'strval', (array) ( $rule['games'] ?? array() ) ), true )
+			&& in_array( (string) ( $rec['entity'] ?? '' ), array_map( 'strval', (array) ( $rule['entities'] ?? array() ) ), true );
+	}
+
 	/** A stub item page answers 410 Gone (content/sitemap.json `stubs_gone`); visitors still see it. */
 	public static function stub_gone(): void {
 		$f = self::focus();

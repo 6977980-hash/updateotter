@@ -195,6 +195,7 @@ return array( 'domain' => 'rbx-data', 'language' => 'id_ID', 'plural-forms' => '
 	'event guide' => 'panduan event',
 	'expired' => 'kedaluwarsa',
 	'not confirmed yet' => 'belum dipastikan',
+	'released %s' => 'rilis %s',
 	'removed' => 'dihapus',
 	'wiki data as of' => 'data wiki per',
 	'“%s” (Roblox group)' => '“%s” (grup Roblox)',

@@ -174,6 +174,7 @@ RBX_DATA = {
     'Not sold': 'Tidak dijual',
     'Removed': 'Dihapus',
     'Update': 'Update',
+    'released %s': 'rilis %s',
     # _n() strings: Indonesian has one plural form.
     '%s code is reported as working on the community wiki. We have not redeemed it ourselves, so it may not work.':
         '%s kode dilaporkan berfungsi di wiki komunitas. Kami belum menukarnya sendiri, jadi bisa saja tidak berfungsi.',

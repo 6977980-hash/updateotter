@@ -346,5 +346,41 @@
   "steal-an-egg/pets/hexed-pumpkin": {
     "title": "Hexed Pumpkin in Steal an Egg: How to Get It, Egg & Income",
     "answer": "Get the Hexed Pumpkin from the Hexed Pumpkin Egg in the Halloween Dimension event zone; it is the top Cosmic pet there."
+  },
+  "steal-an-egg/guides/how-to-get-speed": {
+    "description": "How to get Speed fast in Steal an Egg: treadmill training, egg Speed rewards, the free gift, and a simple loop to reach the next biome sooner."
+  },
+  "steal-an-egg/guides/best-egg-in-every-biome": {
+    "description": "The best egg to steal in every Steal an Egg biome: the realistic egg to hunt each trip and the rare jackpot egg to grab when it spawns."
+  },
+  "steal-an-egg/guides/how-to-make-money": {
+    "description": "How to make Cash fast in Steal an Egg: keep every pen slot full, swap out your weakest pet, and move to new biomes with better pets."
+  },
+  "steal-an-egg/guides/how-to-steal-eggs": {
+    "description": "How to steal eggs without getting caught in Steal an Egg: enough Speed, light eggs, a safe way home, bear traps and nest refills."
+  },
+  "steal-an-egg/guides/biomes-in-order": {
+    "description": "Every Steal an Egg biome in order, the Speed each one needs, and when to move on to the next biome for better eggs and pets."
+  },
+  "steal-an-egg/guides/mutations-explained": {
+    "description": "Steal an Egg mutations explained: how Silver, Golden and Rainbow roll on a hatch, which come from events, and how each one boosts income."
+  },
+  "steal-an-egg/guides/angels-and-demons-guide": {
+    "description": "Steal an Egg Angels & Demons biome guide: the Angels and Demons forms, the rare merged form, and the Secret Shrine that combines twin pets."
+  },
+  "steal-an-egg/guides/hatch-times-guide": {
+    "description": "Steal an Egg hatch times guide: why better eggs take longer, how to plan your pen around slow eggs, and what the hatch time pass does."
+  },
+  "steal-an-egg/guides/lab-trade-ins": {
+    "description": "Dr. Scramble's Laboratory in Steal an Egg: how the trade-in machine works, its three banners, and the Lab eggs you get back."
+  },
+  "steal-an-egg/guides/pet-weight-explained": {
+    "description": "Pet weight in Steal an Egg explained: why heavier pets earn more, how weight compares with base weight, and why extra kg gives less each time."
+  },
+  "steal-an-egg/guides/rarities-explained": {
+    "description": "Steal an Egg rarities explained, from Common to Divine: how the rarities rank, how much more each step earns, and which ones give a badge."
+  },
+  "steal-an-egg/guides/which-pets-to-keep": {
+    "description": "Which pets to keep in Steal an Egg: how to judge a new hatch against your weakest pet, and which rare, mutated or event pets to hold on to."
   }
 }

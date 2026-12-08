@@ -32,7 +32,11 @@ final class Update {
 		}
 		$date = (string) ( $rec['data']['release_date'] ?? '' );
 		if ( '' !== $date ) {
-			$title .= ' (' . wp_date( 'j M Y', (int) strtotime( $date . ' 12:00:00 UTC' ), new \DateTimeZone( 'UTC' ) ) . ')';
+			$day = wp_date( 'j M Y', (int) strtotime( $date . ' 12:00:00 UTC' ), new \DateTimeZone( 'UTC' ) );
+			// UO2-08: a page whose URL date is not the release date (added later) says "released".
+			$slug_date = preg_match( '/^(\d{4}-\d{2}-\d{2})-/', (string) ( $rec['slug'] ?? '' ), $m ) ? $m[1] : '';
+			/* translators: %s: date such as 28 Nov 2026 */
+			$title .= ' (' . ( '' !== $slug_date && $slug_date !== substr( $date, 0, 10 ) ? sprintf( __( 'released %s', 'rbx-data' ), $day ) : $day ) . ')';
 		}
 		return $title;
 	}
@@ -137,6 +141,7 @@ final class Update {
 		'EGG' => array( 'hatch_time_s', 'spawn_chance_prob', 'rarity_id' ),
 		'PET' => array( 'base_income_per_s', 'rarity_id' ),
 		'MUT' => array( 'income_mult', 'chance_prob' ),
+		'FSH' => array( 'value_per_kg', 'rarity_id' ),
 	);
 
 	/**
@@ -149,7 +154,9 @@ final class Update {
 		$recs  = array();
 		foreach ( $ids as $nid ) {
 			$r = $ds->get( (string) $nid );
-			if ( $r && isset( $order[ $r['entity'] ] ) ) {
+			// UO2-08: egg drops, pet sources and codes are not items of their own (their facts sit
+			// on the egg and pet rows), so they get no "— Not listed" row.
+			if ( $r && isset( $order[ $r['entity'] ] ) && $game->is_named( (string) $r['entity'] ) ) {
 				$recs[] = $r;
 			}
 		}

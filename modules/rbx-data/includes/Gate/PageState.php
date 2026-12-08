@@ -26,7 +26,7 @@ final class PageState {
 	 * Bump when a gate rule changes, so Plugin::maybe_regate() re-runs the gate once after the
 	 * deploy instead of waiting for the next import or the nightly run.
 	 */
-	public const VERSION = '2026-12-07-day-one';
+	public const VERSION = '2026-12-08-thin-updates';
 
 	/** @var array<string, array<string, array<string, true>>> */
 	private array $shingle_cache = array();
@@ -151,6 +151,10 @@ final class PageState {
 		}
 		if ( ! $i1 ) {
 			$reasons[] = 'I-1';
+		}
+		// I-10 thin update (audit 2026-12-08 UO2-21): few listed items and a short summary.
+		if ( 'UPD' === $entity && ! empty( $def['thin_update'] ) && self::thin_update( $def, $this->update_items( $rec ), (string) ( $d['summary__en'] ?? '' ) ) ) {
+			$reasons[] = 'I-10';
 		}
 
 		// I-2 freshness (min last_verified over displayed required fields).
@@ -382,6 +386,48 @@ final class PageState {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Named items an update page lists: its affected records plus records tagged added_in_update
+	 * or removed_in_update. Egg drops, pet sources and codes do not count. Data only (no changelog),
+	 * so the result is the same on every copy of the site.
+	 *
+	 * @param array<string, mixed> $rec UPD record.
+	 */
+	private function update_items( array $rec ): int {
+		$id    = (string) $rec['id'];
+		$game  = $this->ds->game();
+		$items = array();
+		$aff   = $rec['data']['affected_record_ids'] ?? array();
+		foreach ( is_array( $aff ) ? $aff : explode( '|', (string) $aff ) as $aid ) {
+			$r = $this->ds->get( trim( (string) $aid ) );
+			if ( $r && $game->is_named( (string) $r['entity'] ) ) {
+				$items[ (string) $r['id'] ] = true;
+			}
+		}
+		foreach ( $this->ds->records() as $rid => $r ) {
+			if ( in_array( $r['status'], Dataset::PUBLIC_STATUSES, true ) && $game->is_named( (string) $r['entity'] ) && in_array( $id, array( (string) ( $r['data']['added_in_update'] ?? '' ), (string) ( $r['data']['removed_in_update'] ?? '' ) ), true ) ) {
+				$items[ (string) $rid ] = true;
+			}
+		}
+		return count( $items );
+	}
+
+	/**
+	 * True when an update page is thin under the entity's `thin_update` rule: fewer than
+	 * `min_items` listed items AND a summary shorter than `min_summary_words`. Pure, so
+	 * tests/thin-update.test.php needs no WordPress.
+	 *
+	 * @param array<string, mixed> $def UPD entity config.
+	 */
+	public static function thin_update( array $def, int $items, string $summary ): bool {
+		$rule = (array) ( $def['thin_update'] ?? array() );
+		if ( ! $rule ) {
+			return false;
+		}
+		$words = str_word_count( (string) preg_replace( '/<[^>]+>/', ' ', $summary ) );
+		return $items < (int) ( $rule['min_items'] ?? 0 ) && $words < (int) ( $rule['min_summary_words'] ?? 0 );
 	}
 
 	/** A field state that counts toward indexing: verified, or community when the game allows it. */
