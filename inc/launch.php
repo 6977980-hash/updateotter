@@ -33,6 +33,10 @@
  *   WordPress's 500 "critical error" page, and is kept in the `updateotter_fatal_log` option.
  *   Same rule: a php-error.php that is not ours is left alone.
  *
+ * - `pages_force`: overwrites the bundled Pages listed in `pages_force_paths` (content/launch.json)
+ *   once, even when the sync thinks they were edited in WordPress (audit 2026-12-08 Phase 3: the
+ *   mutations page had stopped taking repo changes). The repo is the source of every Page.
+ *
  * `purge` empties the page cache only, marked stale, and then warms the pages in search one at a
  * time through WP-Cron (RBX\Data\Cache\Purge::pages(), Warm). It no longer calls
  * `litespeed_purge_all`, which also emptied the object cache and reset OPcache on every deploy
@@ -61,7 +65,7 @@ function updateotter_launch_plan(): array {
 		return array();
 	}
 	$out = array();
-	foreach ( array( 'publish', 'go_live', 'search_index', 'dates', 'gate', 'purge', 'llms', 'favicon', 'db_error', 'php_error', 'indexnow' ) as $step ) {
+	foreach ( array( 'publish', 'go_live', 'pages_force', 'search_index', 'dates', 'gate', 'purge', 'llms', 'favicon', 'db_error', 'php_error', 'indexnow' ) as $step ) {
 		if ( isset( $plan[ $step ] ) && is_string( $plan[ $step ] ) && '' !== $plan[ $step ] ) {
 			$out[ $step ] = $plan[ $step ];
 		}
@@ -280,6 +284,19 @@ add_action(
 				'pending' => $todo['publish'],
 				'at'      => gmdate( 'Y-m-d H:i:s' ),
 			) + $r;
+			update_option( UPDATEOTTER_LAUNCH_OPTION, $state, false );
+		}
+		if ( isset( $todo['pages_force'] ) && class_exists( '\RBX\Data\Content\BundledPages' ) ) {
+			$raw   = json_decode( (string) file_get_contents( get_template_directory() . '/content/launch.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$paths = array_values( array_filter( array_map( 'strval', (array) ( $raw['pages_force_paths'] ?? array() ) ) ) );
+			$r     = \RBX\Data\Content\BundledPages::sync( false, $paths );
+			$state['pages_force'] = array(
+				'id'      => $todo['pages_force'],
+				'at'      => gmdate( 'Y-m-d H:i:s' ),
+				'paths'   => $paths,
+				'written' => (array) ( $r['written'] ?? array() ),
+				'skipped' => array_keys( (array) ( $r['skipped'] ?? array() ) ),
+			);
 			update_option( UPDATEOTTER_LAUNCH_OPTION, $state, false );
 		}
 		// Rebuilds the header search index when its contents changed in code, not only after an import (UO-31).
