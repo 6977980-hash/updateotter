@@ -255,6 +255,10 @@ final class Sections {
 				continue;
 			}
 			$recs = $ds->all( $ent, array( 'live', 'limited' ) );
+			if ( 'MUT' === $ent ) {
+				// UO2-06: a mutation with no multiplier is a report, not a mutation we can count.
+				$recs = array_filter( $recs, static fn( $r ) => is_numeric( $r['data']['income_mult'] ?? null ) );
+			}
 			if ( ! $recs ) {
 				continue;
 			}
@@ -311,41 +315,77 @@ final class Sections {
 			}
 		}
 		if ( null !== $game->field( 'EGG', 'spawn_chance_prob' ) ) {
-			$rare = null;
-			foreach ( $ds->all( 'EGG', array( 'live' ) ) as $e ) {
+			// Every egg that ties for the lowest chance is named (UO2-06).
+			$rare = array();
+			$p    = null;
+			foreach ( $ds->all( 'EGG', array( 'live' ) ) as $id => $e ) {
 				$v = $e['data']['spawn_chance_prob'] ?? null;
-				if ( 'biome_spawn' === ( $e['data']['obtain_method'] ?? '' ) && is_numeric( $v ) && (float) $v > 0 && ( null === $rare || (float) $v < (float) $rare['data']['spawn_chance_prob'] ) ) {
-					$rare = $e;
+				if ( 'biome_spawn' !== ( $e['data']['obtain_method'] ?? '' ) || ! is_numeric( $v ) || (float) $v <= 0 ) {
+					continue;
+				}
+				if ( null === $p || (float) $v < $p - 1e-12 ) {
+					$p    = (float) $v;
+					$rare = array();
+				}
+				if ( abs( (float) $v - $p ) <= 1e-12 ) {
+					$rare[ (string) $id ] = $e;
 				}
 			}
 			if ( $rare ) {
-				self::show( array( (string) $rare['id'] ) );
-				$p = (float) $rare['data']['spawn_chance_prob'];
+				self::show( array_keys( $rare ) );
+				$names = implode( ', ', array_map( static fn( $e ) => (string) $e['name'], $rare ) );
 				$add(
-					__( 'Rarest biome egg (lowest spawn chance)', 'rbx-data' ),
-					sprintf(
+					1 === count( $rare ) ? __( 'Rarest biome egg (lowest spawn chance)', 'rbx-data' ) : __( 'Rarest biome eggs (lowest spawn chance, tied)', 'rbx-data' ),
+					1 === count( $rare )
 						/* translators: 1: egg name, 2: number of eggs */
-						__( '%1$s: 1 in %2$s eggs', 'rbx-data' ),
-						(string) $rare['name'],
-						number_format_i18n( floor( 1 / $p + 0.5 ) )
-					),
+						? sprintf( __( '%1$s: 1 in %2$s eggs', 'rbx-data' ), $names, number_format_i18n( floor( 1 / $p + 0.5 ) ) )
+						/* translators: 1: number of eggs, 2: number of eggs, 3: egg names */
+						: sprintf( __( '%1$s eggs at 1 in %2$s each: %3$s', 'rbx-data' ), number_format_i18n( count( $rare ) ), number_format_i18n( floor( 1 / $p + 0.5 ) ), $names ),
 					$src( 'community', '' !== $wiki ? $wiki . '/wiki/Drop_Rates' : null ),
-					(string) ( $rare['data']['last_verified'] ?? '' ),
+					self::oldest_verified( $rare ),
 					Breadcrumbs::page_url( $game->folder() . '/egg-luck' )
 				);
 			}
 		}
 		if ( null !== $game->field( 'BIO', 'unlock_speed_required' ) ) {
-			$far = null;
-			foreach ( $ds->all( 'BIO', array( 'live' ) ) as $b ) {
+			// UO2-06: the farthest permanent biome, the newest one by its update's release date, and
+			// any event biome you can reach now (limited, with a Speed), each on its own row.
+			$far    = null;
+			$new    = null;
+			$newd   = '';
+			$events = array();
+			foreach ( $ds->all( 'BIO', array( 'live', 'limited' ) ) as $b ) {
 				$v = $b['data']['unlock_speed_required'] ?? null;
-				if ( is_numeric( $v ) && ( null === $far || (float) $v > (float) $far['data']['unlock_speed_required'] ) ) {
+				if ( ! is_numeric( $v ) ) {
+					continue;
+				}
+				if ( 'limited' === $b['status'] ) {
+					$events[] = $b;
+					continue;
+				}
+				if ( null === $far || (float) $v > (float) $far['data']['unlock_speed_required'] ) {
 					$far = $b;
 				}
+				$u = $ds->get( (string) ( $b['data']['added_in_update'] ?? '' ) );
+				$d = $u ? (string) ( $u['data']['release_date'] ?? '' ) : '';
+				if ( '' !== $d && $d > $newd ) {
+					$newd = $d;
+					$new  = $b;
+				}
 			}
+			$speed_url = Breadcrumbs::page_url( $game->folder() . '/speed-calculator' );
+			$row       = static function ( string $label, array $b ) use ( $add, $fmt, $src, $speed_url ): void {
+				self::show( array( (string) $b['id'] ) );
+				$add( $label, sprintf( '%s: %s', (string) $b['name'], $fmt( (float) $b['data']['unlock_speed_required'] ) ), $src( $b['source_type'] ?? 'community', $b['data']['source_url'] ?? null ), (string) ( $b['data']['last_verified'] ?? '' ), $speed_url );
+			};
 			if ( $far ) {
-				self::show( array( (string) $far['id'] ) );
-				$add( __( 'Speed needed for the newest biome', 'rbx-data' ), sprintf( '%s: %s', (string) $far['name'], $fmt( (float) $far['data']['unlock_speed_required'] ) ), $src( $far['source_type'] ?? 'community', $far['data']['source_url'] ?? null ), (string) ( $far['data']['last_verified'] ?? '' ), Breadcrumbs::page_url( $game->folder() . '/speed-calculator' ) );
+				$row( __( 'Speed needed for the farthest biome', 'rbx-data' ), $far );
+			}
+			if ( $new && $new !== $far ) {
+				$row( __( 'Speed needed for the newest biome', 'rbx-data' ), $new );
+			}
+			foreach ( $events as $b ) {
+				$row( __( 'Speed needed for the event biome', 'rbx-data' ), $b );
 			}
 		}
 		if ( ! $rows ) {
