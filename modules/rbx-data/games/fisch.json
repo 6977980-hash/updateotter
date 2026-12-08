@@ -538,6 +538,8 @@
       }
     },
     "UPD": {
+      "_index": "Audit 2026-12-08 UO2-05: Fisch update pages are short wiki-import logs (new fish/codes). They stay for visitors but are noindex (I-9), so they leave the sitemap, the feed and the home Latest updates.",
+      "index": false,
       "tab": "updates",
       "post_type": "rbx_update",
       "path": "updates",

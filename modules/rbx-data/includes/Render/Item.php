@@ -826,7 +826,7 @@ final class Item {
 		$links  = array();
 		foreach ( array_slice( array_keys( $picked ), 0, 6 ) as $id ) {
 			$r = $ds->get( (string) $id );
-			if ( $r && ! empty( $r['post_id'] ) && 'publish' === get_post_status( (int) $r['post_id'] ) ) {
+			if ( $r && ! empty( $r['post_id'] ) && 'publish' === get_post_status( (int) $r['post_id'] ) && ( Ui::indexable( (int) $r['post_id'] ) || ! Seo::unlink_noindex( $r ) ) ) {
 				$links[] = '<li><a class="rbx-related__item" href="' . esc_url( (string) get_permalink( (int) $r['post_id'] ) ) . '">' . Ui::icon( $ds, $r, 48 ) . '<span>' . esc_html( (string) $r['name'] ) . '</span></a></li>';
 			}
 		}

@@ -1809,6 +1809,10 @@ final class Sections {
 	private static function home_latest(): string {
 		$all = array();
 		foreach ( Loader::games() as $game ) {
+			// UO2-05: updates kept out of search (Fisch wiki-import logs, `"index": false`) are not "latest updates".
+			if ( false === ( $game->entity( 'UPD' )['index'] ?? true ) ) {
+				continue;
+			}
 			foreach ( self::ds( $game )->all( 'UPD', array( 'live', 'limited' ) ) as $u ) {
 				if ( ! empty( $u['post_id'] ) && 'publish' === get_post_status( (int) $u['post_id'] ) ) {
 					$all[] = array( $game, $u );
