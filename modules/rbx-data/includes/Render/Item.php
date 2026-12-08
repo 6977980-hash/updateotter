@@ -262,9 +262,10 @@ final class Item {
 			$col    = (string) ( $rar['data']['ui_color_hex'] ?? '' );
 			$chips .= '<span class="rbx-chip rbx-chip--rarity"' . ( preg_match( '/^#[0-9A-Fa-f]{6}$/', $col ) ? ' style="--chip:' . esc_attr( $col ) . '"' : '' ) . '>' . esc_html( (string) $rar['name'] ) . '</span>';
 		}
-		if ( ! empty( $rec['data']['tier_list_rank'] ) ) {
+		$tier = 'PET' === ( $rec['entity'] ?? '' ) && null !== $game->field( 'PET', 'tier_list_rank' ) ? Insights::tier( $ds, $rec ) : '';
+		if ( '' !== $tier ) {
 			/* translators: %s: tier letter */
-			$chips .= ' <a class="rbx-chip rbx-chip--tier" href="' . esc_url( home_url( '/' . $game->folder() . '/tier-list/' ) ) . '">' . esc_html( sprintf( __( '%s tier', 'rbx-data' ), (string) $rec['data']['tier_list_rank'] ) ) . '</a>';
+			$chips .= ' <a class="rbx-chip rbx-chip--tier" href="' . esc_url( home_url( '/' . $game->folder() . '/tier-list/' ) ) . '">' . esc_html( sprintf( __( '%s tier', 'rbx-data' ), $tier ) ) . '</a>';
 		}
 		if ( ! empty( $rec['data']['is_secret'] ) ) {
 			$chips .= ' <span class="rbx-chip">' . esc_html__( 'Secret', 'rbx-data' ) . '</span>';

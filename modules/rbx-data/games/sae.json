@@ -22,6 +22,8 @@
     { "label__en": "Late game", "max_speed": 10000000000 },
     { "label__en": "End game" }
   ],
+  "tier_rule": { "S": 5000000000, "A": 1500000000, "B": 800000000, "C": 100000000, "D": 0 },
+  "_tier_rule": "2026-12-08 audit UO2-02 (Ali approved all phases): every live permanent pet without a manual tier_list_rank gets the first tier whose lowest base income it reaches (RBX\\Data\\Render\\Insights::tier). Thresholds keep the manual S/A/B ranks of 21 Nov. New pets get their tier on import; a manual rank still wins. tools/data/check.py mirrors the rule.",
   "notifier": { "update_windows": [] },
   "menu_order": ["calculator", "speed-calculator", "fusion-planner", "what-to-get-next", "pet-compare", "time-to-goal", "egg-luck", "collection-tracker", "pets", "eggs", "mutations", "codes", "updates", "tier-list"],
   "sections": {

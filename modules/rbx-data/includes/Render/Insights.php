@@ -1126,6 +1126,88 @@ final class Insights {
 	}
 
 	/**
+	 * A pet's tier: its manual `tier_list_rank`, else the tier the game's `tier_rule` gives its base
+	 * income when it is a permanent pet (UO2-02, 2026-12-08), else ''. So a new pet gets a tier the
+	 * moment it is imported, and a manual rank still wins.
+	 */
+	public static function tier( Dataset $ds, array $pet ): string {
+		$t = (string) ( $pet['data']['tier_list_rank'] ?? '' );
+		return '' !== $t ? $t : ( self::auto_tiers( $ds )[ (string) $pet['id'] ] ?? '' );
+	}
+
+	/**
+	 * Auto tiers by pet ID for permanent pets without a manual rank: the first tier in the game
+	 * config's `tier_rule` (tier => lowest base income) the pet's income reaches.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function auto_tiers( Dataset $ds ): array {
+		static $cache = array();
+		$key = spl_object_id( $ds );
+		if ( isset( $cache[ $key ] ) ) {
+			return $cache[ $key ];
+		}
+		$rule = array_filter( (array) ( $ds->game()->raw()['tier_rule'] ?? array() ), 'is_numeric' );
+		arsort( $rule );
+		$out = array();
+		if ( $rule ) {
+			foreach ( $ds->all( 'PET', array( 'live' ) ) as $id => $p ) {
+				if ( '' !== (string) ( $p['data']['tier_list_rank'] ?? '' ) || ! self::permanent( $ds, $p ) ) {
+					continue;
+				}
+				$st = $ds->field_state( $p, 'base_income_per_s' );
+				if ( ! $st['calc_usable'] || ! is_numeric( $st['value'] ) ) {
+					continue;
+				}
+				foreach ( $rule as $tier => $min ) {
+					if ( (float) $st['value'] >= (float) $min ) {
+						$out[ (string) $id ] = (string) $tier;
+						break;
+					}
+				}
+			}
+		}
+		$cache[ $key ] = $out;
+		return $out;
+	}
+
+	/**
+	 * A permanent pet: live, and the data says how to get it at any time: a live egg from a live
+	 * zone or the lab, or a fusion, ritual, lab or other non-event source. Pets only from an event
+	 * zone (Tundra) or with no known source are not permanent. Twin: tools/data/check.py permanent().
+	 */
+	public static function permanent( Dataset $ds, array $pet ): bool {
+		if ( 'live' !== ( $pet['status'] ?? '' ) ) {
+			return false;
+		}
+		$id = (string) $pet['id'];
+		foreach ( $ds->children( 'DRP', 'pet_id', $id ) as $d ) {
+			$egg = 'live' === $d['status'] ? $ds->get( (string) ( $d['data']['egg_id'] ?? '' ) ) : null;
+			if ( ! $egg || 'live' !== $egg['status'] ) {
+				continue;
+			}
+			$how = (string) ( $egg['data']['obtain_method'] ?? '' );
+			if ( 'lab' === $how ) {
+				return true;
+			}
+			if ( 'biome_spawn' === $how ) {
+				foreach ( (array) ( $egg['data']['biome_ids'] ?? array() ) as $bid ) {
+					$bio = $ds->get( (string) $bid );
+					if ( $bio && 'live' === $bio['status'] ) {
+						return true;
+					}
+				}
+			}
+		}
+		foreach ( $ds->children( 'SRC', 'pet_id', $id ) as $s ) {
+			if ( 'live' === $s['status'] && in_array( (string) ( $s['data']['source_kind'] ?? '' ), array( 'fusion', 'ritual', 'lab', 'other' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Live pet mutations with a usable multiplier, weakest first.
 	 *
 	 * @return array<string, array{record: array<string, mixed>, mult: float}>

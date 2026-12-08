@@ -1017,7 +1017,7 @@ final class Sections {
 		$ds    = self::ds( $game );
 		$tiers = array();
 		foreach ( $ds->all( 'PET', array( 'live', 'limited' ) ) as $id => $r ) {
-			$t = (string) ( $r['data']['tier_list_rank'] ?? '' );
+			$t = Insights::tier( $ds, $r );
 			if ( '' !== $t ) {
 				$tiers[ $t ][ $id ] = $r;
 			}
@@ -1364,15 +1364,17 @@ final class Sections {
 		}
 		$ds    = self::ds( $game );
 		$order = array_flip( array( 'S', 'A', 'B', 'C', 'D' ) );
-		$pets  = array_filter( $ds->all( 'PET', array( 'live', 'limited' ) ), static fn( $r ) => isset( $order[ (string) ( $r['data']['tier_list_rank'] ?? '' ) ] ) );
-		uasort( $pets, static fn( $a, $b ) => ( $order[ $a['data']['tier_list_rank'] ] <=> $order[ $b['data']['tier_list_rank'] ] ) ?: $ds->compare_records( $a, $b ) );
+		$pets  = array_filter( $ds->all( 'PET', array( 'live', 'limited' ) ), static fn( $r ) => isset( $order[ Insights::tier( $ds, $r ) ] ) );
+		$inc   = static fn( $r ) => is_numeric( $r['data']['base_income_per_s'] ?? null ) ? (float) $r['data']['base_income_per_s'] : 0.0;
+		// Best tier first, then highest base income, as on the tier list.
+		uasort( $pets, static fn( $a, $b ) => ( $order[ Insights::tier( $ds, $a ) ] <=> $order[ Insights::tier( $ds, $b ) ] ) ?: ( $inc( $b ) <=> $inc( $a ) ) ?: $ds->compare_records( $a, $b ) );
 		$pets = array_slice( $pets, 0, max( 1, $limit ), true );
 		if ( ! $pets ) {
 			return '';
 		}
 		$li = '';
 		foreach ( $pets as $r ) {
-			$li .= '<li>' . Ui::icon( $ds, $r, 48 ) . Ui::link( $r ) . ' <span class="rbx-chip rbx-chip--tier">' . esc_html( (string) $r['data']['tier_list_rank'] ) . '</span></li>';
+			$li .= '<li>' . Ui::icon( $ds, $r, 48 ) . Ui::link( $r ) . ' <span class="rbx-chip rbx-chip--tier">' . esc_html( Insights::tier( $ds, $r ) ) . '</span></li>';
 		}
 		return '<ol class="rbx-top">' . $li . '</ol><p><a href="' . esc_url( home_url( '/' . $game->folder() . '/tier-list/' ) ) . '">' . esc_html__( 'See the full tier list', 'rbx-data' ) . '</a></p>';
 	}
@@ -1390,13 +1392,14 @@ final class Sections {
 		$lines = array(
 			'divine'  => __( 'Best Divine pet right now:', 'rbx-data' ),
 			'eternal' => __( 'Best Eternal pet right now:', 'rbx-data' ),
+			'secret'  => __( 'Best Secret pet right now:', 'rbx-data' ),
 		);
 		$best  = array();
 		$top   = array();
 		foreach ( $ds->all( 'PET', array( 'live' ) ) as $r ) {
 			$rar  = $ds->get( (string) ( $r['data']['rarity_id'] ?? '' ) );
 			$slug = (string) ( $rar['slug'] ?? '' );
-			if ( ! isset( $lines[ $slug ] ) || '' === (string) ( $r['data']['tier_list_rank'] ?? '' ) ) {
+			if ( ! isset( $lines[ $slug ] ) || '' === Insights::tier( $ds, $r ) ) {
 				continue;
 			}
 			$st = $ds->field_state( $r, 'base_income_per_s' );
@@ -1427,9 +1430,14 @@ final class Sections {
 	private static function income_leaders( Game $game, int $limit ): string {
 		$ds   = self::ds( $game );
 		// Same pool as the tier list: ranked permanent pets, so the two pages never disagree.
-		$pets = array_filter( Insights::ranked_pets( $ds, null ), static fn( $p ) => 'live' === ( $p['record']['status'] ?? '' ) && '' !== (string) ( $p['record']['data']['tier_list_rank'] ?? '' ) );
+		$pets = array_filter( Insights::ranked_pets( $ds, null ), static fn( $p ) => 'live' === ( $p['record']['status'] ?? '' ) && '' !== Insights::tier( $ds, $p['record'] ) );
 		$all  = array_values( $pets );
-		$pets = array_slice( $all, 0, max( 3, $limit ) );
+		$cut  = max( 3, $limit );
+		// Pets that tie with the last place stay in, so a tie never hides one of them (UO2-02).
+		while ( isset( $all[ $cut ], $all[ $cut - 1 ] ) && $all[ $cut ]['income'] === $all[ $cut - 1 ]['income'] ) {
+			++$cut;
+		}
+		$pets = array_slice( $all, 0, $cut );
 		if ( count( $pets ) < 3 ) {
 			return '';
 		}
@@ -1551,8 +1559,12 @@ final class Sections {
 				: sprintf( esc_html__( '%1$s earns %2$s Cash per second and %3$s earns %4$s, so %1$s makes about %5$s times as much.', 'rbx-data' ), $la, Ui::number( $ds, $va, 'abbr' ), $lb, Ui::number( $ds, $vb, 'abbr' ), esc_html( Insights::ratio( $va / $vb ) ) );
 			if ( ! $tie ) {
 				$n = (int) ceil( $va / $vb - 1e-9 );
-				/* translators: 1: number, 2: pet, 3: pet */
-				$li[] = sprintf( esc_html__( 'In pen slots: it takes %1$s plain %2$s to earn as much as one plain %3$s.', 'rbx-data' ), esc_html( number_format_i18n( $n ) ), esc_html( $nb ), esc_html( $na ) );
+				// UO2-02: say "as much as" only when n pets match exactly; otherwise n of them earn more.
+				$li[] = Insights::same( $va / ( $vb * $n ) )
+					/* translators: 1: number, 2: pet, 3: pet */
+					? sprintf( esc_html__( 'In pen slots: it takes %1$s plain %2$s to earn as much as one plain %3$s.', 'rbx-data' ), esc_html( number_format_i18n( $n ) ), esc_html( $nb ), esc_html( $na ) )
+					/* translators: 1: number, 2: pet, 3: pet, 4: number */
+					: sprintf( esc_html__( 'In pen slots: one plain %3$s earns more than %4$s plain %2$s, so you need %1$s plain %2$s to beat it.', 'rbx-data' ), esc_html( number_format_i18n( $n ) ), esc_html( $nb ), esc_html( $na ), esc_html( number_format_i18n( $n - 1 ) ) );
 			}
 			$ha = self::how_to_get( $ds, $a );
 			$hb = self::how_to_get( $ds, $b );
