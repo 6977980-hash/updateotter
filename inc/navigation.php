@@ -82,9 +82,10 @@ function updateotter_game_sections( \RBX\Data\Config\Game $g ): array {
 	return $out;
 }
 
+/** UO2-22: the same "Updated" date as the home game cards (newest change to the game's data). */
 function updateotter_game_updated( \RBX\Data\Config\Game $g ): string {
-	$info = class_exists( '\RBX\Data\Export\Writer' ) ? \RBX\Data\Export\Writer::info( $g ) : array();
-	$t    = isset( $info['written'] ) ? strtotime( $info['written'] . ' UTC' ) : false;
+	$d = class_exists( '\RBX\Data\Render\Ui' ) ? \RBX\Data\Render\Ui::game_updated( $g ) : '';
+	$t = '' !== $d ? strtotime( $d . ' 12:00 UTC' ) : false;
 	return $t ? wp_date( 'j M Y', $t ) : '';
 }
 

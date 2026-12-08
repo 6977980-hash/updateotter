@@ -66,6 +66,7 @@ RBX_DATA = {
     'Last tested': 'Terakhir dites',
     'Not re-checked since %s': 'Belum dicek ulang sejak %s',
     'Last checked:': 'Terakhir dicek:',
+    'Last updated %s (newest entry).': 'Terakhir diperbarui %s (entri terbaru).',
     'Copy': 'Salin',
     'Reward': 'Hadiah',
     'First seen': 'Pertama terlihat',

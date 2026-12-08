@@ -135,6 +135,8 @@ final class Poller {
 				$u['last_error_kind']      = null;
 				$u['root_place_id']        = $g['root_place_id'];
 				$u['name']                 = $g['name'];
+				/** UO2-07: lets RBX Data run its daily codes check on the same official response. */
+				do_action( 'rbx_notifier_game_polled', $game, $g );
 				$seen                      = Clock::ts( $u['last_seen_updated'] );
 				$new                       = (int) Clock::ts( $g['updated'] );
 				if ( null === $seen ) {

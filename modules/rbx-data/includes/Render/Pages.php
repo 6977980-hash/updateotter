@@ -98,7 +98,12 @@ final class Pages {
 		if ( $game ) {
 			$ds = Repository::dataset( $game );
 			foreach ( $ids as $id ) {
-				$lv = (string) ( $ds->get( $id )['data']['last_verified'] ?? '' );
+				$r = $ds->get( $id );
+				// UO2-01: "Wiki data as of" counts wiki copies only, not our formula test, mechanics or media rows.
+				if ( ! $r || in_array( (string) ( $r['entity'] ?? '' ), array( 'FRM', 'MEC', 'TST', 'MED', 'PRV' ), true ) ) {
+					continue;
+				}
+				$lv = (string) ( $r['data']['last_verified'] ?? '' );
 				if ( '' !== $lv && ( '' === $min || $lv < $min ) ) {
 					$min = $lv;
 				}

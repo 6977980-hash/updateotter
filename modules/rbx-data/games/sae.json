@@ -24,6 +24,8 @@
   ],
   "tier_rule": { "S": 5000000000, "A": 1500000000, "B": 800000000, "C": 100000000, "D": 0 },
   "_tier_rule": "2026-12-08 audit UO2-02 (Ali approved all phases): every live permanent pet without a manual tier_list_rank gets the first tier whose lowest base income it reaches (RBX\\Data\\Render\\Insights::tier). Thresholds keep the manual S/A/B ranks of 21 Nov. New pets get their tier on import; a manual rank still wins. tools/data/check.py mirrors the rule.",
+  "codes_auto_check": true,
+  "_codes_auto_check": "2026-12-08 audit UO2-07: once a day the notifier's official games API response is read (RBX\\Data\\Codes\\AutoCheck); no mention of codes in the game description = a row in the codes check log, so /codes/ shows a fresh Last checked time.",
   "notifier": { "update_windows": [] },
   "menu_order": ["calculator", "speed-calculator", "fusion-planner", "what-to-get-next", "pet-compare", "time-to-goal", "egg-luck", "collection-tracker", "pets", "eggs", "mutations", "codes", "updates", "tier-list"],
   "sections": {

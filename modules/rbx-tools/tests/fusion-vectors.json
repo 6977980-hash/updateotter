@@ -1,6 +1,6 @@
 [
  {
-  "name": "real 000000",
+  "name": "real 00000000",
   "data": {
    "pets": [
     {
@@ -26,6 +26,14 @@
     {
      "name": "Nebuloth Kraken",
      "income": 8500000000.0
+    },
+    {
+     "name": "Celestial Sunlion",
+     "income": 2000000000.0
+    },
+    {
+     "name": "Royal Skywhale",
+     "income": 8000000000.0
     }
    ],
    "recipes": [
@@ -70,6 +78,20 @@
        "qty": 1
       }
      ]
+    },
+    {
+     "name": "Spirit World Guardian",
+     "income": 15000000000.0,
+     "inputs": [
+      {
+       "pet": 6,
+       "qty": 1
+      },
+      {
+       "pet": 7,
+       "qty": 1
+      }
+     ]
     }
    ]
   },
@@ -79,12 +101,32 @@
    0,
    0,
    0,
+   0,
+   0,
    0
   ],
   "expect": {
    "ready": 0,
-   "total": 3,
+   "total": 4,
    "rows": [
+    {
+     "recipe": 3,
+     "ready": false,
+     "times": 0,
+     "missing": [
+      {
+       "pet": 6,
+       "need": 1
+      },
+      {
+       "pet": 7,
+       "need": 1
+      }
+     ],
+     "cost": 10000000000.0,
+     "change": 5000000000.0,
+     "slots": 1
+    },
     {
      "recipe": 2,
      "ready": false,
@@ -141,6 +183,20 @@
     }
    ],
    "missing": [
+    {
+     "pet": 6,
+     "need": 1,
+     "for": [
+      3
+     ]
+    },
+    {
+     "pet": 7,
+     "need": 1,
+     "for": [
+      3
+     ]
+    },
     {
      "pet": 4,
      "need": 1,
@@ -187,7 +243,7 @@
   }
  },
  {
-  "name": "real 111111",
+  "name": "real 11111111",
   "data": {
    "pets": [
     {
@@ -213,6 +269,14 @@
     {
      "name": "Nebuloth Kraken",
      "income": 8500000000.0
+    },
+    {
+     "name": "Celestial Sunlion",
+     "income": 2000000000.0
+    },
+    {
+     "name": "Royal Skywhale",
+     "income": 8000000000.0
     }
    ],
    "recipes": [
@@ -257,6 +321,20 @@
        "qty": 1
       }
      ]
+    },
+    {
+     "name": "Spirit World Guardian",
+     "income": 15000000000.0,
+     "inputs": [
+      {
+       "pet": 6,
+       "qty": 1
+      },
+      {
+       "pet": 7,
+       "qty": 1
+      }
+     ]
     }
    ]
   },
@@ -266,12 +344,23 @@
    1,
    1,
    1,
+   1,
+   1,
    1
   ],
   "expect": {
-   "ready": 3,
-   "total": 3,
+   "ready": 4,
+   "total": 4,
    "rows": [
+    {
+     "recipe": 3,
+     "ready": true,
+     "times": 1,
+     "missing": [],
+     "cost": 10000000000.0,
+     "change": 5000000000.0,
+     "slots": 1
+    },
     {
      "recipe": 2,
      "ready": true,
@@ -304,7 +393,7 @@
   }
  },
  {
-  "name": "real 101010",
+  "name": "real 10101010",
   "data": {
    "pets": [
     {
@@ -330,6 +419,14 @@
     {
      "name": "Nebuloth Kraken",
      "income": 8500000000.0
+    },
+    {
+     "name": "Celestial Sunlion",
+     "income": 2000000000.0
+    },
+    {
+     "name": "Royal Skywhale",
+     "income": 8000000000.0
     }
    ],
    "recipes": [
@@ -374,6 +471,20 @@
        "qty": 1
       }
      ]
+    },
+    {
+     "name": "Spirit World Guardian",
+     "income": 15000000000.0,
+     "inputs": [
+      {
+       "pet": 6,
+       "qty": 1
+      },
+      {
+       "pet": 7,
+       "qty": 1
+      }
+     ]
     }
    ]
   },
@@ -383,12 +494,28 @@
    1,
    0,
    1,
+   0,
+   1,
    0
   ],
   "expect": {
    "ready": 0,
-   "total": 3,
+   "total": 4,
    "rows": [
+    {
+     "recipe": 3,
+     "ready": false,
+     "times": 0,
+     "missing": [
+      {
+       "pet": 7,
+       "need": 1
+      }
+     ],
+     "cost": 10000000000.0,
+     "change": 5000000000.0,
+     "slots": 1
+    },
     {
      "recipe": 2,
      "ready": false,
@@ -433,6 +560,13 @@
     }
    ],
    "missing": [
+    {
+     "pet": 7,
+     "need": 1,
+     "for": [
+      3
+     ]
+    },
     {
      "pet": 5,
      "need": 1,
@@ -458,7 +592,7 @@
   }
  },
  {
-  "name": "real 222222",
+  "name": "real 22222222",
   "data": {
    "pets": [
     {
@@ -484,6 +618,14 @@
     {
      "name": "Nebuloth Kraken",
      "income": 8500000000.0
+    },
+    {
+     "name": "Celestial Sunlion",
+     "income": 2000000000.0
+    },
+    {
+     "name": "Royal Skywhale",
+     "income": 8000000000.0
     }
    ],
    "recipes": [
@@ -528,6 +670,20 @@
        "qty": 1
       }
      ]
+    },
+    {
+     "name": "Spirit World Guardian",
+     "income": 15000000000.0,
+     "inputs": [
+      {
+       "pet": 6,
+       "qty": 1
+      },
+      {
+       "pet": 7,
+       "qty": 1
+      }
+     ]
     }
    ]
   },
@@ -537,12 +693,23 @@
    2,
    2,
    2,
+   2,
+   2,
    2
   ],
   "expect": {
-   "ready": 3,
-   "total": 3,
+   "ready": 4,
+   "total": 4,
    "rows": [
+    {
+     "recipe": 3,
+     "ready": true,
+     "times": 2,
+     "missing": [],
+     "cost": 10000000000.0,
+     "change": 5000000000.0,
+     "slots": 1
+    },
     {
      "recipe": 2,
      "ready": true,
@@ -575,7 +742,7 @@
   }
  },
  {
-  "name": "real 100000",
+  "name": "real 10000000",
   "data": {
    "pets": [
     {
@@ -601,6 +768,14 @@
     {
      "name": "Nebuloth Kraken",
      "income": 8500000000.0
+    },
+    {
+     "name": "Celestial Sunlion",
+     "income": 2000000000.0
+    },
+    {
+     "name": "Royal Skywhale",
+     "income": 8000000000.0
     }
    ],
    "recipes": [
@@ -645,6 +820,20 @@
        "qty": 1
       }
      ]
+    },
+    {
+     "name": "Spirit World Guardian",
+     "income": 15000000000.0,
+     "inputs": [
+      {
+       "pet": 6,
+       "qty": 1
+      },
+      {
+       "pet": 7,
+       "qty": 1
+      }
+     ]
     }
    ]
   },
@@ -654,11 +843,13 @@
    0,
    0,
    0,
+   0,
+   0,
    0
   ],
   "expect": {
    "ready": 0,
-   "total": 3,
+   "total": 4,
    "rows": [
     {
      "recipe": 0,
@@ -672,6 +863,24 @@
      ],
      "cost": 2600000000.0,
      "change": -800000000.0,
+     "slots": 1
+    },
+    {
+     "recipe": 3,
+     "ready": false,
+     "times": 0,
+     "missing": [
+      {
+       "pet": 6,
+       "need": 1
+      },
+      {
+       "pet": 7,
+       "need": 1
+      }
+     ],
+     "cost": 10000000000.0,
+     "change": 5000000000.0,
      "slots": 1
     },
     {
@@ -717,6 +926,20 @@
      "need": 1,
      "for": [
       0
+     ]
+    },
+    {
+     "pet": 6,
+     "need": 1,
+     "for": [
+      3
+     ]
+    },
+    {
+     "pet": 7,
+     "need": 1,
+     "for": [
+      3
      ]
     },
     {

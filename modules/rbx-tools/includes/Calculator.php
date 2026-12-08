@@ -129,6 +129,17 @@ final class Calculator {
 		// GR-25: the date of the data the tool uses (the oldest wiki copy date of its records), not a page field.
 		// The version carries the date our file was rebuilt, which can be later; say so, so the two dates don't look contradictory.
 		$asof  = self::data_date( $ds, $decls );
+		// UO2-01: the mini calculator on an item page uses that item's own wiki date, so the page shows one date.
+		if ( $mini ) {
+			foreach ( $fixed as $fid ) {
+				$frec = is_string( $fid ) ? $ds->get( $fid ) : null;
+				$flv  = $frec ? (string) ( $frec['data']['last_verified'] ?? '' ) : '';
+				if ( preg_match( '/^\d{4}-\d{2}-\d{2}/', $flv ) ) {
+					$asof = substr( $flv, 0, 10 );
+					break;
+				}
+			}
+		}
 		$built = preg_match( '/-(\d{4})(\d{2})(\d{2})-/', (string) $manifest['version'], $bm ) ? $bm[1] . '-' . $bm[2] . '-' . $bm[3] : '';
 		$meta  = '' !== $asof && '' !== $built
 			/* translators: 1: date, 2: dataset version, 3: date */

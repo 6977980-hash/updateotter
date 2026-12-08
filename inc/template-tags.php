@@ -21,12 +21,30 @@ function updateotter_disclaimer_translation(): string {
 	return $tr === $en ? '' : $tr;
 }
 
-/** CC BY-SA credit for the wiki data (UO-04). Our own text and code are not under it. */
+/**
+ * CC BY-SA credit for the wiki data (UO-04). Our own text and code are not under it.
+ * UO2-15: the wiki list comes from the games config (every game with a wiki URL), so a new game is credited by itself.
+ */
 function updateotter_license_line(): string {
+	$wikis = array();
+	if ( class_exists( '\RBX\Data\Api' ) ) {
+		$games = \RBX\Data\Api::games();
+		uasort( $games, static fn( $a, $b ) => (int) ( $a->raw()['nav_order'] ?? 99 ) <=> (int) ( $b->raw()['nav_order'] ?? 99 ) );
+		foreach ( $games as $g ) {
+			if ( '' !== $g->wiki_url() ) {
+				$wikis[] = '<a href="' . esc_url( $g->wiki_url() ) . '" rel="noopener">' . esc_html( $g->name() ) . '</a>';
+			}
+		}
+	}
+	if ( ! $wikis ) {
+		$wikis = array( '<a href="https://stealanegg.fandom.com/" rel="noopener">Steal an Egg</a>' );
+	}
+	$last = array_pop( $wikis );
+	$list = $wikis ? implode( ', ', $wikis ) . ' ' . esc_html__( 'and', 'updateotter' ) . ' ' . $last : $last;
 	return sprintf(
 		/* translators: 1: links to the Fandom wikis, 2: link to the CC BY-SA licence */
 		esc_html__( 'Game data is adapted from the %1$s wikis on Fandom, licensed %2$s; our changes to that data use the same licence.', 'updateotter' ),
-		'<a href="https://stealanegg.fandom.com/" rel="noopener">Steal an Egg</a>, <a href="https://growagarden.fandom.com/" rel="noopener">Grow a Garden</a>, <a href="https://growagarden2.fandom.com/" rel="noopener">Grow a Garden 2</a> ' . esc_html__( 'and', 'updateotter' ) . ' <a href="https://fish-it.fandom.com/" rel="noopener">Fish It!</a>',
+		$list,
 		'<a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license noopener">CC BY-SA</a>'
 	);
 }
