@@ -337,6 +337,16 @@
       ["fish_needs", "ancient-hammerhead-shark", "season:Spring"],
       ["fish_heavier", "ancient-hammerhead-shark", "great-hammerhead-shark"],
       ["fish_worth_more", "ancient-hammerhead-shark", "great-hammerhead-shark"]
+    ],
+    "FSCH-FSH-1288": [
+      ["fish_rarity", "cinder-crystal", "gemstone"],
+      ["fish_at", "cinder-crystal", "scoria-mines"],
+      ["fish_top_at", "scoria-mines", "cinder-crystal"],
+      ["fish_top_rarity", "cinder-crystal", "gemstone"],
+      ["fish_worth_more", "cinder-crystal", "radiant-crystal"],
+      ["fish_any", "cinder-crystal", "time_of_day"],
+      ["fish_any", "cinder-crystal", "weather"],
+      ["fish_any", "cinder-crystal", "season"]
     ]
   }
 }
