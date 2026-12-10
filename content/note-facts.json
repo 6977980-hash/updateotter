@@ -347,6 +347,16 @@
       ["fish_any", "cinder-crystal", "time_of_day"],
       ["fish_any", "cinder-crystal", "weather"],
       ["fish_any", "cinder-crystal", "season"]
+    ],
+    "FSCH-FSH-1289": [
+      ["fish_rarity", "ashen-gem", "gemstone"],
+      ["fish_at", "ashen-gem", "scoria-mines"],
+      ["fish_no_bait", "ashen-gem", ""],
+      ["fish_worth_more", "cinder-crystal", "ashen-gem"],
+      ["fish_worth_more", "ashen-gem", "radiant-crystal"],
+      ["fish_any", "ashen-gem", "time_of_day"],
+      ["fish_any", "ashen-gem", "weather"],
+      ["fish_any", "ashen-gem", "season"]
     ]
   }
 }
