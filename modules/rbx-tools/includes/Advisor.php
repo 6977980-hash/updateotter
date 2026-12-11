@@ -331,7 +331,20 @@ final class Advisor {
 
 	/** Spawn chance as "about 1 in N eggs", or "spawn chance unknown". */
 	private static function odds( ?float $p, array $t ): string {
-		return null === $p ? $t['odds_unknown'] : self::fill( $t['odds'], self::one_in( $p ) );
+		if ( null === $p ) {
+			return $t['odds_unknown'];
+		}
+		return $p >= Number::PCT_ODDS ? self::fill( $t['odds_pct'], self::chance_pct( $p ) ) : self::fill( $t['odds'], self::one_in( $p ) );
+	}
+
+	/** "1 in N" for the table, or "73%" from Number::PCT_ODDS up (N1). Twin of chanceCell() in advisor.js. */
+	private static function chance_cell( float $p, array $t ): string {
+		return $p >= Number::PCT_ODDS ? self::chance_pct( $p ) : self::fill( $t['one_in'], self::one_in( $p ) );
+	}
+
+	/** A spawn chance as a percent, "73%". */
+	private static function chance_pct( float $p ): string {
+		return Number::format( $p, 'prob', Lang::num() );
 	}
 
 	/** N in "1 in N": the spawn chance as a whole number of eggs, at least 1. Twin of oneIn() in advisor.js. */
@@ -413,7 +426,7 @@ final class Advisor {
 			$out .= '<tr><th scope="row" class="rbx-cell-name">' . esc_html( $e['egg'] ) . '<span class="rbx-advisor__pet">' . esc_html( $t['hatches'] ) . ' ' . $pet . ( '' !== $e['rarity'] ? ' · ' . esc_html( $e['rarity'] ) : '' ) . '</span></th>'
 				. '<td data-label="' . esc_attr( $t['col_biome'] ) . '">' . esc_html( $e['zone'] ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_income'] ) . '">' . esc_html( self::fill( $t['per_s'], $fmt( $e['income'] ) ) ) . '</td>'
-				. '<td data-label="' . esc_attr( $t['col_odds'] ) . '">' . esc_html( null === $e['chance'] ? $t['unknown'] : self::fill( $t['one_in'], self::one_in( $e['chance'] ) ) ) . '</td>'
+				. '<td data-label="' . esc_attr( $t['col_odds'] ) . '">' . esc_html( null === $e['chance'] ? $t['unknown'] : self::chance_cell( $e['chance'], $t ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_hatch'] ) . '">' . esc_html( null === $e['hatch'] ? $t['unknown'] : Number::format( $e['hatch'], 'duration', $loc ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_more'] ) . '">' . $more . '</td></tr>';
 		}
@@ -435,6 +448,8 @@ final class Advisor {
 			'odds'            => __( 'about 1 in %s eggs', 'rbx-tools' ),
 			/* translators: %s: number of eggs, as in "1 in 25" */
 			'one_in'          => __( '1 in %s', 'rbx-tools' ),
+			/* translators: %s: a percent, as in "about 73% of eggs" */
+			'odds_pct'        => __( 'about %s of eggs', 'rbx-tools' ),
 			'odds_unknown'    => __( 'spawn chance not known', 'rbx-tools' ),
 			'gain_ask'        => __( 'Type your weakest pet’s income to see how much the egg to hunt adds.', 'rbx-tools' ),
 			'gain_none'       => __( 'The egg to hunt does not beat your weakest pet.', 'rbx-tools' ),

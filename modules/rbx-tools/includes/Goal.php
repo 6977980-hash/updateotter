@@ -231,7 +231,7 @@ final class Goal {
 				'url'   => $e['url'],
 				'zone'  => $e['zone'],
 				'income' => self::fill( $t['per_s'], $fmt( $e['income'] ) ),
-				'odds'  => null === $e['chance'] ? $t['unknown'] : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ),
+				'odds'  => null === $e['chance'] ? $t['unknown'] : ( $e['chance'] >= Number::PCT_ODDS ? Number::format( $e['chance'], 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ) ),
 				'hatch' => null === $e['hatch'] ? $t['unknown'] : $span( $e['hatch'] ),
 				'time'  => $span( $e['time'] ),
 				'saved' => null === $e['saved'] ? '—' : ( $e['saved'] >= 0.5 ? $span( $e['saved'] ) : $t['not_sooner'] ),

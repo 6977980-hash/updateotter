@@ -1,7 +1,7 @@
 // "What to get next" advisor (SAE). Twin of RBX\Tools\Advisor::compute() and its text helpers;
 // the server renders the example, this module recomputes as the player types. DOM nodes only.
 import { parseNumber } from './parse-input.js';
-import { formatValue } from './format.js';
+import { formatValue, PCT_ODDS } from './format.js';
 
 // Same order as Advisor::order(): income, then the egg that spawns more often, then name.
 export function order( a, b ) {
@@ -99,7 +99,15 @@ const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.split( '%' + ( 
 export function texts( r, t, locale, ladder ) {
 	const fmt = ( v ) => formatValue( v, 'abbr', locale, ladder );
 	const oneIn = ( p ) => formatValue( Math.max( 1, Math.floor( 1 / p + 0.5 ) ), 'int', locale );
-	const odds = ( p ) => ( p === null ? t.odds_unknown : fill( t.odds, oneIn( p ) ) );
+	const pctOf = ( p ) => formatValue( p, 'prob', locale );
+	const odds = ( p ) => {
+		if ( p === null ) {
+			return t.odds_unknown;
+		}
+		return p >= PCT_ODDS ? fill( t.odds_pct, pctOf( p ) ) : fill( t.odds, oneIn( p ) );
+	};
+	// N1: "73%" instead of "1 in 1" for common eggs.
+	const chanceCell = ( p ) => ( p >= PCT_ODDS ? pctOf( p ) : fill( t.one_in, oneIn( p ) ) );
 	const times = ( x ) => formatValue( x, 'decimal(' + ( x < 10 ? 1 : 0 ) + ')', locale ) + '×';
 	const pct = ( s ) => {
 		const v = s * 100;
@@ -145,7 +153,7 @@ export function texts( r, t, locale, ladder ) {
 		rarity: e.rarity,
 		zone: e.zone,
 		income: fill( t.per_s, fmt( e.income ) ),
-		odds: e.chance === null ? t.unknown : fill( t.one_in, oneIn( e.chance ) ),
+		odds: e.chance === null ? t.unknown : chanceCell( e.chance ),
 		hatch: e.hatch === null ? t.unknown : formatValue( e.hatch, 'duration', locale ),
 		more: e.gain === null ? '—' : '+' + fmt( e.gain ) + ( e.times !== null ? ' (' + times( e.times ) + ')' : '' ),
 	} ) );

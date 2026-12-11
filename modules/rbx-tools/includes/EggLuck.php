@@ -128,10 +128,13 @@ final class EggLuck {
 		);
 	}
 
-	/** "1 in 450 (0.22%)". Twin of oneIn() in egg-luck.js. */
+	/** "1 in 450 (0.22%)", or "73%" from Number::PCT_ODDS up (N1). Twin of oneIn() in egg-luck.js. */
 	public static function one_in( float $p, array $t, string $loc ): string {
 		if ( $p <= 0 ) {
 			return $t['unknown'];
+		}
+		if ( $p >= Number::PCT_ODDS ) {
+			return Number::format( $p, 'prob', $loc );
 		}
 		return self::fill( $t['one_in_pct'], Number::format( max( 1.0, floor( 1 / $p + 0.5 ) ), 'int', $loc ), Number::format( $p, 'prob', $loc ) );
 	}
@@ -173,7 +176,7 @@ final class EggLuck {
 				$opts .= ( null === $zone ? '' : '</optgroup>' ) . '<optgroup label="' . esc_attr( $data['zones'][ $e['zone'] ]['name'] ) . '">';
 				$zone  = $e['zone'];
 			}
-			$opts .= '<option value="' . esc_attr( (string) $i ) . '"' . selected( $i, $sel, false ) . '>' . esc_html( $e['egg'] . ' (' . self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ) . ')' ) . '</option>';
+			$opts .= '<option value="' . esc_attr( (string) $i ) . '"' . selected( $i, $sel, false ) . '>' . esc_html( $e['egg'] . ' (' . ( $e['chance'] >= Number::PCT_ODDS ? Number::format( $e['chance'], 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ) ) . ')' ) . '</option>';
 		}
 		$opts .= '</optgroup>';
 		$mopts = '<option value="">' . esc_html( $t['any_colour'] ) . '</option>';
@@ -200,7 +203,7 @@ final class EggLuck {
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Eggs for a 99% chance', 'rbx-tools' ) . '</dt><dd data-rbx-out="n99">' . esc_html( self::count( $r['need'][2], $t, $loc ) ) . '</dd></div>'
 			. '<div class="rbx-calc__out"><dt data-rbx-out="after_label">' . esc_html( self::fill( $t['after_label'], Number::format( (float) $n, 'int', $loc ) ) ) . '</dt><dd data-rbx-out="after">' . esc_html( Number::format( $r['after'], 'prob', $loc ) ) . '</dd></div>'
 			. '</dl></div>';
-		$out .= '<p class="rbx-calc__meta">' . esc_html( $data['community'] ? __( 'Spawn and mutation chances come from the community wiki, which read them from the game files. We have not tested them in the game ourselves. Luck boosts and events are not counted.', 'rbx-tools' ) : __( 'Luck boosts and events are not counted.', 'rbx-tools' ) ) . '</p>';
+		$out .= '<p class="rbx-calc__meta">' . esc_html( $data['community'] ? __( 'Spawn and mutation chances come from the community wiki, which read them from the game files. We have not tested them in the game ourselves. Luck boosts and events are not counted. Each egg is treated as an independent roll: earlier eggs do not change the next one.', 'rbx-tools' ) : __( 'Luck boosts and events are not counted. Each egg is treated as an independent roll: earlier eggs do not change the next one.', 'rbx-tools' ) ) . '</p>';
 		$out .= '<p class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-rbx-live></p>';
 		$config = array(
 			'locale'  => $loc,

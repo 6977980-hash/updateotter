@@ -613,6 +613,15 @@ final class Ui {
 	}
 
 	/** H2 with stable id (CONT-10). */
+	/**
+	 * N3: names that start with "The" (The Abominable) must not get a second article from a
+	 * "the %s" template: "the The Abominable" / "The The Abominable" become "The Abominable".
+	 * Works on rendered HTML, so a link or span may sit between the article and the name.
+	 */
+	public static function no_double_the( string $html ): string {
+		return (string) preg_replace( '/\b[Tt]he ((?:<(?:a|span|strong|em)\b[^>]*>)*)The /', '$1The ', $html );
+	}
+
 	public static function h2( string $text, string $id ): string {
 		return '<h2 id="' . esc_attr( $id ) . '">' . esc_html( $text ) . '</h2>';
 	}

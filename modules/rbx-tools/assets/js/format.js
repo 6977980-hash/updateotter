@@ -1,6 +1,9 @@
 // The one number formatter (DATA-29, ENG-35). Twin of rbx-data/includes/Format/Number.php;
 // both are checked against rbx-data/tests/fixtures/format_vectors.json.
 
+// N1: from this chance up, show a percent ("73%") instead of "1 in N". Twin of Number::PCT_ODDS.
+export const PCT_ODDS = 0.5;
+
 export const DEFAULT_LADDER = [
 	{ s: 'K', e: 3 },
 	{ s: 'M', e: 6 },

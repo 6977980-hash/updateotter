@@ -172,7 +172,7 @@ final class PetCompare {
 				'sp'     => $sp,
 				'spt'    => null === $sp ? '—' : ( $sp > 0 ? $fmt( $sp ) : $t['open'] ),
 				'c'      => $c,
-				'ct'     => null === $c ? '—' : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $c + 0.5 ) ), 'int', $loc ) ),
+				'ct'     => null === $c ? '—' : ( $c >= Number::PCT_ODDS ? Number::format( $c, 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $c + 0.5 ) ), 'int', $loc ) ) ),
 				'h'      => $h,
 				'ht'     => null === $h ? '—' : Number::format( $h, 'duration', $loc ),
 				'hv'     => $hv,
