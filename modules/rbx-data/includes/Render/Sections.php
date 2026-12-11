@@ -34,7 +34,7 @@ final class Sections {
 	/** Bytes of template rows a page may carry inline; larger rests load from a static file (UO2-26). */
 	public const REST_INLINE_MAX = 300000;
 
-	public const NAMES = array( 'count', 'list', 'mutations', 'sizes', 'stacking', 'codes', 'updates', 'update_history', 'tier_list', 'tier_stages', 'reference_note', 'hub_tiles', 'hub_glance', 'glossary', 'biomes', 'mounts', 'game_passes', 'fusions', 'latest_update', 'top_tier', 'best_divine', 'corrections', 'image_credits', 'report_form', 'changes', 'home_games', 'home_latest', 'home_guides', 'value_leaders', 'mutation_values', 'appraise_odds', 'checked_numbers' );
+	public const NAMES = array( 'count', 'list', 'mutations', 'sizes', 'stacking', 'codes', 'updates', 'update_history', 'tier_list', 'tier_stages', 'reference_note', 'hub_tiles', 'hub_glance', 'glossary', 'biomes', 'mounts', 'game_passes', 'fusions', 'latest_update', 'top_tier', 'best_divine', 'corrections', 'image_credits', 'report_form', 'changes', 'home_games', 'home_latest', 'home_guides', 'value_leaders', 'mutation_values', 'appraise_odds', 'checked_numbers', 'claims_checked' );
 
 	/** @var array<int, string> Record IDs displayed during this request (for trust strip and last_changed). */
 	private static array $shown = array();
@@ -125,6 +125,8 @@ final class Sections {
 					return self::licensed( $game, self::income_leaders( $game, (int) ( $a['limit'] ?? 10 ) ) );
 				case 'checked_numbers':
 					return self::checked_numbers( $game );
+				case 'claims_checked':
+					return self::claims_checked( $game );
 				case 'head_to_head':
 					return self::head_to_head( $game, (string) ( $a['pairs'] ?? '' ) );
 				case 'value_leaders':
@@ -406,6 +408,207 @@ final class Sections {
 		return '<div class="rbx-table-wrap"><table class="rbx-table rbx-table--list"><caption>' . esc_html__( 'Checked numbers', 'rbx-data' ) . '</caption><thead><tr>'
 			. '<th scope="col">' . esc_html( $h[0] ) . '</th><th scope="col">' . esc_html( $h[1] ) . '</th><th scope="col">' . esc_html( $h[2] ) . '</th><th scope="col">' . esc_html( $h[3] ) . '</th>'
 			. '</tr></thead><tbody>' . $body . '</tbody></table></div>';
+	}
+
+	/**
+	 * "Claims checked" (SAE, Phase 6): common player claims about egg predictors, "due" eggs,
+	 * Rainbow vs Golden, stacked mutations and "the rarest egg is the best pet", each with a verdict,
+	 * our maths from the dataset and what we cannot verify. Every number is read from the data, so a
+	 * new biome or a changed multiplier changes the maths (and, for the last claim, the verdict).
+	 * A claim whose data is missing is left out. No quotes from videos or other sites.
+	 */
+	private static function claims_checked( Game $game ): string {
+		$ds     = self::ds( $game );
+		$wiki   = rtrim( $game->wiki_url(), '/' );
+		$ladder = $ds->meta( 'suffix_ladder' );
+		$ladder = is_array( $ladder ) ? $ladder : null;
+		$fmt    = static fn( float $v, string $f = 'abbr' ): string => \RBX\Data\Format\Number::format( $v, $f, Lang::num(), $ladder );
+		$int    = static fn( float $v ): string => number_format_i18n( $v );
+		$link   = static fn( string $page, string $label ): string => '' !== $wiki ? '<a href="' . esc_url( $wiki . '/wiki/' . $page ) . '" rel="noopener nofollow" target="_blank">' . esc_html( $label ) . '</a>' : esc_html( $label );
+		$claims = array();
+		$add    = static function ( string $claim, string $verdict, string $maths, string $unknown, string $checked ) use ( &$claims ): void {
+			$claims[] = array( $claim, $verdict, $maths, $unknown, $checked );
+		};
+
+		// Rarest biome eggs (ties kept) and the pet each one hatches.
+		$rare = array();
+		$p    = null;
+		if ( null !== $game->field( 'EGG', 'spawn_chance_prob' ) ) {
+			foreach ( $ds->all( 'EGG', array( 'live' ) ) as $id => $e ) {
+				$v = $e['data']['spawn_chance_prob'] ?? null;
+				if ( 'biome_spawn' !== ( $e['data']['obtain_method'] ?? '' ) || ! is_numeric( $v ) || (float) $v <= 0 || (float) $v >= 1 ) {
+					continue;
+				}
+				if ( null === $p || (float) $v < $p - 1e-12 ) {
+					$p    = (float) $v;
+					$rare = array();
+				}
+				if ( abs( (float) $v - $p ) <= 1e-12 ) {
+					$rare[ (string) $id ] = $e;
+				}
+			}
+		}
+		$drop = static fn( float $q, float $target ): int => max( 1, (int) ceil( log1p( -$target ) / log1p( -$q ) - 1e-9 ) );
+
+		if ( $rare && null !== $p ) {
+			self::show( array_keys( $rare ) );
+			$one  = $int( floor( 1 / $p + 0.5 ) );
+			$n90  = $drop( $p, 0.9 );
+			$date = self::oldest_verified( $rare );
+
+			// 1. Egg predictors and detectors.
+			$add(
+				__( '"An egg predictor or detector can tell you which egg spawns next."', 'rbx-data' ),
+				__( 'False for future eggs.', 'rbx-data' ),
+				sprintf(
+					/* translators: 1: link to the wiki Drop Rates page, 2: number of eggs, as in "1 in 5,000" */
+					__( 'The community wiki\'s %1$s page lists the spawn chances it read from the game files. Each egg is a new random roll when it appears, so the rarest biome eggs stay at 1 in %2$s on every single spawn. Nothing outside the game can see a roll before it happens, and no pattern in earlier eggs changes the next one.', 'rbx-data' ),
+					$link( 'Drop_Rates', __( 'Drop Rates', 'rbx-data' ) ),
+					$one
+				),
+				__( 'A tool can only show an egg that has already spawned somewhere on the map; we cannot test such tools, and we do not link to them. Programs that read or change the game break Roblox\'s rules and can get an account banned.', 'rbx-data' ),
+				$date
+			);
+
+			// 2. "It is due" after a long dry run.
+			$add(
+				__( '"After a long run without it, the rare egg is due."', 'rbx-data' ),
+				__( 'No, not for biome eggs.', 'rbx-data' ),
+				sprintf(
+					/* translators: 1: number of eggs for a 90% chance, 2: number of eggs, as in "1 in 5,000" */
+					__( 'For a 1 in %2$s egg you need %1$s eggs for a 90%% chance to see it once. That still leaves 1 player in 10 who has not seen it by then, and their next egg is again 1 in %2$s, not more. The wiki describes a pity counter only for the Rift event banners, not for eggs that spawn in a biome.', 'rbx-data' ),
+					$int( (float) $n90 ),
+					$one
+				),
+				__( 'The game\'s code is not public. If a hidden pity rule for biome eggs existed, the wiki\'s spawn chances would not show it.', 'rbx-data' ),
+				$date
+			);
+		}
+
+		// 3 + 4. Mutation claims, from the live Golden and Rainbow records.
+		$mut = array();
+		if ( null !== $game->entity( 'MUT' ) ) {
+			foreach ( $ds->all( 'MUT', array( 'live' ) ) as $id => $m ) {
+				if ( in_array( (string) $m['slug'], array( 'golden', 'rainbow' ), true ) && is_numeric( $m['data']['income_mult'] ?? null ) ) {
+					$mut[ (string) $m['slug'] ] = $m;
+				}
+			}
+		}
+		if ( isset( $mut['golden'], $mut['rainbow'] ) ) {
+			self::show( array( (string) $mut['golden']['id'], (string) $mut['rainbow']['id'] ) );
+			$g     = (float) $mut['golden']['data']['income_mult'];
+			$r     = (float) $mut['rainbow']['data']['income_mult'];
+			$date  = self::oldest_verified( $mut );
+			$calc  = Breadcrumbs::page_url( $game->folder() . '/calculator' );
+			$calcl = '' !== $calc ? '<a href="' . esc_url( $calc ) . '">' . esc_html__( 'income calculator', 'rbx-data' ) . '</a>' : esc_html__( 'income calculator', 'rbx-data' );
+			if ( $r > $g ) {
+				$add(
+					__( '"A Rainbow pet always earns more than a Golden one."', 'rbx-data' ),
+					__( 'Only for the same pet at the same weight.', 'rbx-data' ),
+					sprintf(
+						/* translators: 1: Rainbow multiplier, 2: Golden multiplier, 3: ratio, 4: link to the income calculator */
+						__( 'Income is base income × colour multiplier × a weight factor. Rainbow is ×%1$s and Golden ×%2$s, so Rainbow is only %3$s times Golden. A Golden pet whose base income is more than %3$s times higher earns more than the Rainbow one, and a heavy pet can beat a light one with a better colour. Try both in the %4$s.', 'rbx-data' ),
+						$fmt( $r, 'decimal(2)' ),
+						$fmt( $g, 'decimal(2)' ),
+						$fmt( $r / $g, 'decimal(2)' ),
+						$calcl
+					),
+					__( 'The weight rule is the wiki\'s, and only partly confirmed by our own in-game reading.', 'rbx-data' ),
+					$date
+				);
+			}
+			if ( 'confirmed' !== $ds->mechanic_status( 'mutation_stacking' ) ) {
+				$add(
+					__( '"You can stack Golden and Rainbow on one pet."', 'rbx-data' ),
+					__( 'Not confirmed.', 'rbx-data' ),
+					sprintf(
+						/* translators: 1: link to the wiki Mutations page, 2: Golden x Rainbow multiplier, 3: Rainbow multiplier */
+						__( 'The wiki\'s %1$s and Pets pages say a colour mutation and a size stack by multiplying. They do not say that one pet can carry two colour mutations. A tool that multiplies Golden and Rainbow together would show ×%2$s, while the wiki\'s strongest hatch roll is Rainbow at ×%3$s. Our calculator applies one colour mutation until the wiki documents more.', 'rbx-data' ),
+						$link( 'Mutations', __( 'Mutations', 'rbx-data' ) ),
+						$fmt( $g * $r, 'decimal(2)' ),
+						$fmt( $r, 'decimal(2)' )
+					),
+					__( 'We have not seen a pet with two colour mutations in the game ourselves, so we cannot rule it out either.', 'rbx-data' ),
+					$date
+				);
+			}
+		}
+
+		// 5. "The rarest egg hatches the best pet": verdict follows the data.
+		if ( $rare && null !== $game->field( 'PET', 'base_income_per_s' ) ) {
+			$hatch = array();
+			foreach ( $rare as $eid => $e ) {
+				foreach ( $ds->children( 'DRP', 'egg_id', (string) $eid ) as $d ) {
+					$pet = $ds->get( (string) ( $d['data']['pet_id'] ?? '' ) );
+					if ( $pet && 'live' === ( $pet['status'] ?? '' ) && is_numeric( $pet['data']['base_income_per_s'] ?? null ) ) {
+						$hatch[ (string) $pet['id'] ] = $pet;
+					}
+				}
+			}
+			$top = null;
+			foreach ( $ds->all( 'PET', array( 'live' ) ) as $pet ) {
+				$v = $pet['data']['base_income_per_s'] ?? null;
+				if ( is_numeric( $v ) && ( null === $top || (float) $v > (float) $top['data']['base_income_per_s'] ) ) {
+					$top = $pet;
+				}
+			}
+			if ( $hatch && $top ) {
+				$inc = array_map( static fn( $x ) => (float) $x['data']['base_income_per_s'], $hatch );
+				$lo  = min( $inc );
+				$hi  = max( $inc );
+				$tv  = (float) $top['data']['base_income_per_s'];
+				self::show( array_merge( array_keys( $hatch ), array( (string) $top['id'] ) ) );
+				$from_rare = isset( $hatch[ (string) $top['id'] ] );
+				$maths     = 1 === count( $hatch )
+					? sprintf(
+						/* translators: 1: pet name, 2: income, 3: number of eggs, as in "1 in 5,000" */
+						__( 'The rarest biome egg (1 in %3$s) hatches %1$s, which earns %2$s/s.', 'rbx-data' ),
+						(string) reset( $hatch )['name'],
+						$fmt( $lo ),
+						$int( floor( 1 / $p + 0.5 ) )
+					)
+					: sprintf(
+						/* translators: 1: number of pets, 2: number of eggs, as in "1 in 5,000", 3: lowest income, 4: highest income */
+						__( '%1$s pets hatch from the rarest biome eggs (1 in %2$s each), and they earn from %3$s/s to %4$s/s, so being equally rare does not make them equally strong.', 'rbx-data' ),
+						$int( (float) count( $hatch ) ),
+						$int( floor( 1 / $p + 0.5 ) ),
+						$fmt( $lo ),
+						$fmt( $hi )
+					);
+				$maths .= ' ' . sprintf(
+					/* translators: 1: pet name, 2: income */
+					$from_rare ? __( 'The highest base income of any pet you can still get, %1$s at %2$s/s, does come from one of them.', 'rbx-data' ) : __( 'The highest base income of any pet you can still get, %1$s at %2$s/s, does not come from one of them.', 'rbx-data' ),
+					(string) $top['name'],
+					$fmt( $tv )
+				);
+				$tier   = Breadcrumbs::page_url( $game->folder() . '/tier-list' );
+				$maths .= '' !== $tier ? ' ' . sprintf(
+					/* translators: %s: link to the tier list */
+					__( 'Our %s ranks every pet by income.', 'rbx-data' ),
+					'<a href="' . esc_url( $tier ) . '">' . esc_html__( 'tier list', 'rbx-data' ) . '</a>'
+				) : '';
+				$add(
+					__( '"The rarest egg always hatches the best pet."', 'rbx-data' ),
+					$from_rare && 1 === count( $hatch ) ? __( 'True right now, by base income.', 'rbx-data' ) : __( 'Not always.', 'rbx-data' ),
+					$maths,
+					__( '"Best" here means base income. Trading value, looks and event-only pets are a different question, and we do not publish trading values.', 'rbx-data' ),
+					self::oldest_verified( array_merge( array_values( $rare ), array_values( $hatch ), array( $top ) ) )
+				);
+			}
+		}
+
+		if ( ! $claims ) {
+			return '';
+		}
+		$out = '<div class="rbx-claims">';
+		foreach ( $claims as $c ) {
+			$out .= '<h3 class="wp-block-heading">' . esc_html( $c[0] ) . '</h3>'
+				. '<p><strong>' . esc_html__( 'Verdict:', 'rbx-data' ) . '</strong> ' . esc_html( $c[1] ) . '</p>'
+				. '<p><strong>' . esc_html__( 'Our maths:', 'rbx-data' ) . '</strong> ' . wp_kses( $c[2], array( 'a' => array( 'href' => true, 'rel' => true, 'target' => true ) ) ) . '</p>'
+				. '<p><strong>' . esc_html__( 'What we cannot check:', 'rbx-data' ) . '</strong> ' . esc_html( $c[3] ) . '</p>'
+				. ( '' !== $c[4] ? '<p class="rbx-note">' . esc_html__( 'Data behind this claim last checked:', 'rbx-data' ) . ' ' . Ui::date( $c[4] ) . '</p>' : '' );
+		}
+		return $out . '</div>';
 	}
 
 	/** "{n} pets, wiki data as of {date}" (UX-08, UO-01). */
