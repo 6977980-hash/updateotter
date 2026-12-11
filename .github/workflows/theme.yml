@@ -45,6 +45,8 @@ jobs:
         run: node --test modules/rbx-tools/tests/speed.test.mjs
       - name: Egg luck rules
         run: node --test modules/rbx-tools/tests/egg-luck.test.mjs
+      - name: Treadmill and trail optimizer rules and PHP/JS twins
+        run: node --test modules/rbx-tools/tests/speed-upgrades.test.mjs && node modules/rbx-tools/tests/speed-upgrades-make-vectors.mjs "$RUNNER_TEMP/upg-vectors.json" && php modules/rbx-tools/tests/speed-upgrades.test.php "$RUNNER_TEMP/upg-vectors.json"
       - name: Embed calculator code box
         run: node --test modules/rbx-tools/tests/embed.test.mjs
       - name: Collection tracker rules

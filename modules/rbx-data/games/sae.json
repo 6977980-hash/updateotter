@@ -27,10 +27,11 @@
   "codes_auto_check": true,
   "_codes_auto_check": "2026-12-08 audit UO2-07: once a day the notifier's official games API response is read (RBX\\Data\\Codes\\AutoCheck); no mention of codes in the game description = a row in the codes check log, so /codes/ shows a fresh Last checked time.",
   "notifier": { "update_windows": [] },
-  "menu_order": ["calculator", "speed-calculator", "fusion-planner", "what-to-get-next", "pet-compare", "time-to-goal", "egg-luck", "collection-tracker", "pets", "eggs", "mutations", "codes", "updates", "tier-list"],
+  "menu_order": ["calculator", "speed-calculator", "treadmills-and-trails", "fusion-planner", "what-to-get-next", "pet-compare", "time-to-goal", "egg-luck", "collection-tracker", "pets", "eggs", "mutations", "codes", "updates", "tier-list"],
   "sections": {
     "calculator": { "label__en": "Calculator", "type": "tool", "tool": "calculator" },
     "speed-calculator": { "label__en": "Speed calculator", "type": "page" },
+    "treadmills-and-trails": { "label__en": "Treadmills & trails", "type": "page" },
     "fusion-planner": { "label__en": "Fusion planner", "type": "page" },
     "what-to-get-next": { "label__en": "What to get next", "type": "page" },
     "pet-compare": { "label__en": "Pet compare", "type": "page" },
@@ -226,6 +227,26 @@
         "effect_text__en": { "type": "text", "label__en": "Effect" },
         "effect_mult": { "type": "mult", "label__en": "Effect multiplier", "requires_mechanics": ["game_pass_effects"], "display_format": "mult" },
         "effect_target_field": { "type": "string", "label__en": "Affects" }
+      }
+    },
+    "TRD": {
+      "tab": "treadmills", "label__en": "Treadmill", "plural__en": "Treadmills", "named": true, "page": false,
+      "_decision": "2026-12-11 Phase 4 T01 (Ali approved the ChatGPT cross-check steps 1-5 and competitor add-ons): treadmills feed the treadmill and trail optimizer only. No treadmill pages (page:false), so no thin pages. Seeded from wiki Module:Treadmills/Data.",
+      "fields": {
+        "rarity_id": { "type": "ref", "target": "RAR", "label__en": "Rarity", "list": true },
+        "speed_per_step": { "type": "decimal", "label__en": "Speed per step", "display_format": "abbr", "list": true, "compare": true },
+        "price_cash": { "type": "decimal", "label__en": "Price (Cash)", "display_format": "abbr", "list": true, "compare": true },
+        "wiki_revision": { "type": "string", "label__en": "Wiki revision" }
+      }
+    },
+    "TRL": {
+      "tab": "trails", "label__en": "Trail", "plural__en": "Trails", "named": true, "page": false,
+      "_decision": "2026-12-11 Phase 4 T01: trails multiply the Speed a treadmill step gives (wiki Trail page). They feed the treadmill and trail optimizer only, no trail pages. Seeded from wiki Module:Trails/Data.",
+      "fields": {
+        "rarity_id": { "type": "ref", "target": "RAR", "label__en": "Rarity", "list": true },
+        "speed_mult": { "type": "mult", "label__en": "Speed per step multiplier", "display_format": "mult", "list": true, "compare": true },
+        "price_cash": { "type": "decimal", "label__en": "Price (Cash)", "display_format": "abbr", "list": true, "compare": true },
+        "wiki_revision": { "type": "string", "label__en": "Wiki revision" }
       }
     },
     "COD": {
