@@ -97,9 +97,9 @@ test( 'table is capped at top', () => {
 	assert.equal( compute( data, 100, null, null, false, 2, 0.04 ).beats, 6 );
 } );
 
-test( 'one in N rounds and never shows 1 in 0', () => {
+test( 'one in N rounds; N1: chances from 50% up show a percent, never "1 in 1"', () => {
 	const x = texts( compute( { zones, eggs: [ egg( 'Sure Egg', 0, 5, 0.73 ), egg( 'Q Egg', 0, 4, 1 / 24.6 ) ] }, 0, null, null, false, 10, 0.04 ), t, 'en', null );
-	assert.equal( x.rows[ 0 ].odds, 'one_in:1|%2$s|%3$s|%4$s|%5$s' );
+	assert.equal( x.rows[ 0 ].odds, '73%' );
 	assert.equal( x.rows[ 1 ].odds, 'one_in:25|%2$s|%3$s|%4$s|%5$s' );
 } );
 

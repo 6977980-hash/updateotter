@@ -103,7 +103,9 @@ final class Collection {
 				$g             = $gix[ (string) $bio['id'] ];
 				$c             = $egg['data']['spawn_chance_prob'] ?? null;
 				$how           = is_numeric( $c ) && (float) $c > 0
-					? self::fill( $t['how_egg_odds'], (string) $egg['name'], Number::format( max( 1.0, floor( 1 / (float) $c + 0.5 ) ), 'int', $loc ) )
+					? ( (float) $c >= Number::PCT_ODDS
+						? self::fill( $t['how_egg_pct'], (string) $egg['name'], Number::format( (float) $c, 'prob', $loc ) )
+						: self::fill( $t['how_egg_odds'], (string) $egg['name'], Number::format( max( 1.0, floor( 1 / (float) $c + 0.5 ) ), 'int', $loc ) ) )
 					: self::fill( $t['how_egg'], (string) $egg['name'] );
 				$lim = $lim || 'limited' === $bio['status'];
 				if ( ! $lim && 'biome_spawn' === ( $egg['data']['obtain_method'] ?? '' ) ) {
@@ -456,6 +458,8 @@ final class Collection {
 			'open_calc'      => __( 'Value', 'rbx-tools' ),
 			/* translators: 1: egg name, 2: number, as in "1 in 25" */
 			'how_egg_odds'   => __( 'Egg: %1$s (1 in %2$s eggs)', 'rbx-tools' ),
+			/* translators: 1: egg name, 2: percent, as in "73%" */
+			'how_egg_pct'    => __( 'Egg: %1$s (%2$s of eggs)', 'rbx-tools' ),
 			/* translators: %s: egg name */
 			'how_egg'        => __( 'Egg: %s', 'rbx-tools' ),
 			/* translators: %s: lab egg name */

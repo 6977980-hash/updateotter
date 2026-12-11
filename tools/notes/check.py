@@ -14,7 +14,13 @@ counts for indexing (gate I-3) without Ali's review, so CI must prove the note i
 - the note is unique: 5-word-shingle Jaccard < 0.6 against every other note of the same entity,
   the same rule as the PHP gate (Gate\\Similarity).
 
-Notes reviewed by a person (reviewer_ids) are not checked here.
+Notes reviewed by a person (reviewer_ids) skip the checks above, but EVERY note (any reviewer, any
+language) gets the whole-game rank check (F13, 2026-12-11, after the Voidseer "joint second-best
+earner in the whole game" note went stale): a note may not claim a rank across the whole game,
+because new pets change that rank and the page's dynamic rank block already states it. The only
+exception is a record listed in RANK_OK, where CI proves the claim against today's CSVs (the record
+must have the strict highest value of that column among live and limited rows). Softer rank words
+("top earner", "second-best") print a warning so the scope (zone, rarity) can be checked by eye.
 """
 import html
 import json
@@ -30,6 +36,59 @@ import check as guides  # noqa: E402
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 NAMED = ('pets', 'eggs', 'biomes', 'fish', 'locations', 'baits')
 errors = []
+warnings = []
+
+# F13: whole-game rank claims in notes. ERROR: a rank word followed (within one clause) by a
+# whole-game scope. "early/late in the game" is about time, not rank, and is skipped.
+RANK_GAME = re.compile(
+    r"\b(?:(?:second|third|fourth|fifth|2nd|3rd|4th|5th|\d+(?:st|nd|rd|th))[- ](?:best|highest|strongest|top|richest)"
+    r"|best|highest|strongest|top|richest|number one|no\. ?1|#1)\b[^.;:!?]{0,40}?\b(?:in|of) (?:the )?(?:whole |entire )?"
+    r"(?:game|all pets|every pet|all fish|every fish)\b"
+    r"|\b(?:terbaik|tertinggi|terkuat|teratas)\b[^.;:!?]{0,40}?\b(?:di|dalam) (?:seluruh |semua )?game\b",
+    re.I)
+TIME_GAME = re.compile(r"\b(?:early|earlier|late|later|start|end)\s+(?:in|of) (?:the )?game\b", re.I)
+RANK_SOFT = re.compile(r"\b(?:second|third|2nd|3rd)[- ]best\b|\b(?:top|best|highest)[- ]earn(?:er|ers|ing)\b", re.I)
+# Records whose note may claim a whole-game rank, because CI proves it: (table, column) where the
+# record must hold the strict highest value among live/limited rows of that table.
+RANK_OK = {
+    'SAE-MUT-0008': ('mutations', 'income_mult'),  # "Rainbow is the strongest colour mutation in the game"
+}
+
+
+def rank_ok(data, rid, table, col):
+    """True when record `rid` has the strict highest `col` among live/limited rows of `table`."""
+    best, who = None, []
+    for r in data.t.get(table, []):
+        if r.get('status') not in ('live', 'limited'):
+            continue
+        try:
+            v = float(r.get(col) or '')
+        except ValueError:
+            continue
+        if best is None or v > best:
+            best, who = v, [r['id']]
+        elif v == best:
+            who.append(r['id'])
+    return who == [rid]
+
+
+def rank_check(data, game, r):
+    """F13: whole-game rank claims in any note of any reviewer."""
+    for col in [c for c in r if c.startswith('notes__')]:
+        text = html.unescape(re.sub(r'<[^>]+>', ' ', r.get(col) or ''))
+        where = f'{game} {r["id"]} ({r.get("slug")}) {col} [reviewed by {r.get("notes_reviewed_by") or "nobody"}]'
+        for m in RANK_GAME.finditer(text):
+            if TIME_GAME.search(m.group(0)):
+                continue
+            if r['id'] in RANK_OK:
+                table, c = RANK_OK[r['id']]
+                if rank_ok(data, r['id'], table, c):
+                    continue
+                errors.append(f'{where}: RANK_OK claim no longer holds ({table}.{c} is not the strict highest); rewrite the note: "{m.group(0)}"')
+                continue
+            errors.append(f'{where}: claims a whole-game rank ("{m.group(0)}"); drop it, the page\'s rank block already gives the live rank')
+        for m in RANK_SOFT.finditer(text):
+            warnings.append(f'{where}: rank word "{m.group(0)}", check its scope is a zone/rarity and still true')
 
 
 def shingles(text, k=5):
@@ -95,6 +154,8 @@ def main():
         for table, rows in data.t.items():
             if not rows or 'notes__en' not in rows[0]:
                 continue
+            for r in rows:
+                rank_check(data, game, r)
             notes = {r['id']: shingles(r['notes__en']) for r in rows if (r.get('notes__en') or '').strip()}
             for r in rows:
                 if (r.get('notes_reviewed_by') or '').strip().lower() not in auto:
@@ -133,9 +194,11 @@ def main():
                 for oid, other in notes.items():
                     if oid != r['id'] and jaccard(mine, other) >= 0.6:
                         errors.append(f'{where}: note is too close to {oid} (Jaccard >= 0.6)')
+    for w in warnings:
+        print('warning: ' + w)
     for e in errors:
         print(e)
-    print(f'{checked} auto-check note(s), {len(errors)} error(s)')
+    print(f'{checked} auto-check note(s), {len(errors)} error(s), {len(warnings)} rank warning(s)')
     return 1 if errors else 0
 
 

@@ -2,7 +2,7 @@
 // and count(); the server renders the example and the tables, this module recomputes as the
 // player picks an egg. DOM nodes only.
 import { parseNumber } from './parse-input.js';
-import { formatValue } from './format.js';
+import { formatValue, PCT_ODDS } from './format.js';
 
 // One placeholder may be written %s (translator convention); it is the first argument.
 const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.split( '%' + ( i + 1 ) + '$s' ).join( a ), args.length === 1 ? s.split( '%s' ).join( args[ 0 ] ) : s );
@@ -39,6 +39,9 @@ export function compute( chance, mut, n, targets = TARGETS ) {
 export function oneIn( p, t, locale ) {
 	if ( p <= 0 ) {
 		return t.unknown;
+	}
+	if ( p >= PCT_ODDS ) {
+		return formatValue( p, 'prob', locale );
 	}
 	return fill( t.one_in_pct, formatValue( Math.max( 1, Math.floor( 1 / p + 0.5 ) ), 'int', locale ), formatValue( p, 'prob', locale ) );
 }

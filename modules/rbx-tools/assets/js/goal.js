@@ -1,7 +1,7 @@
 // Time-to-goal calculator (SAE). Twin of RBX\Tools\Goal::after(), compute(), span() and texts();
 // the server renders the example, this module recomputes as the player types. DOM nodes only.
 import { parseNumber } from './parse-input.js';
-import { formatValue } from './format.js';
+import { formatValue, PCT_ODDS } from './format.js';
 
 // One placeholder may be written %s (translator convention); it is the first argument.
 const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.split( '%' + ( i + 1 ) + '$s' ).join( a ), args.length === 1 ? s.split( '%s' ).join( args[ 0 ] ) : s );
@@ -97,7 +97,7 @@ export function texts( r, t, locale, ladder ) {
 		url: e.url,
 		zone: e.zone,
 		income: fill( t.per_s, fmt( e.income ) ),
-		odds: e.chance === null ? t.unknown : fill( t.one_in, formatValue( Math.max( 1, Math.floor( 1 / e.chance + 0.5 ) ), 'int', locale ) ),
+		odds: e.chance === null ? t.unknown : e.chance >= PCT_ODDS ? formatValue( e.chance, 'prob', locale ) : fill( t.one_in, formatValue( Math.max( 1, Math.floor( 1 / e.chance + 0.5 ) ), 'int', locale ) ),
 		hatch: e.hatch === null ? t.unknown : sp( e.hatch ),
 		time: sp( e.time ),
 		saved: e.saved === null ? '—' : ( e.saved >= 0.5 ? sp( e.saved ) : t.not_sooner ),

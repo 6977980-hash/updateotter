@@ -40,6 +40,10 @@ test( 'a colour mutation multiplies the egg chance', () => {
 test( 'texts', () => {
 	assert.equal( oneIn( 1 / 450, t, 'en' ), '1 in 450 (0.22%)' );
 	assert.equal( oneIn( 0, t, 'en' ), 'Unknown' );
+	// N1: a common egg (Jellynova Egg, 0.73) shows a percent, not "1 in 1".
+	assert.equal( oneIn( 0.73, t, 'en' ), '73%' );
+	assert.equal( oneIn( 0.5, t, 'en' ), '50%' );
+	assert.equal( oneIn( 0.49, t, 'en' ), '1 in 2 (49%)' );
 	assert.equal( count( 1, t, 'en' ), '1 egg' );
 	assert.equal( count( 1036, t, 'en' ), '1,036 eggs' );
 	assert.equal( count( null, t, 'en' ), 'Never' );

@@ -71,7 +71,7 @@ final class Sections {
 			}
 			\RBX\Data\Cache\Purge::tag_game( $game );
 		}
-		return self::table_roles( self::dispatch( $section, $game, $a ) );
+		return Ui::no_double_the( self::table_roles( self::dispatch( $section, $game, $a ) ) );
 	}
 
 	/** The HTML of one section; '' when it is unknown or fails. */

@@ -91,7 +91,7 @@ final class Item {
 		$out .= (string) ob_get_clean();
 		$out .= self::history( $ds, $rec );
 		$out .= self::related( $ds, $rec );
-		return $out . '</article>';
+		return Ui::no_double_the( $out . '</article>' );
 	}
 
 	/** DATA-32 / UX-45. */

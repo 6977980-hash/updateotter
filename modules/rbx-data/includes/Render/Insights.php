@@ -1091,6 +1091,9 @@ final class Insights {
 
 	/** "1 in 25" for a spawn chance. */
 	public static function one_in( float $p ): string {
+		if ( $p >= \RBX\Data\Format\Number::PCT_ODDS ) {
+			return \RBX\Data\Format\Number::format( $p, 'prob', \RBX\Data\Content\Lang::num() ); // N1: "73%", not "1 in 1".
+		}
 		/* translators: %s: number of eggs */
 		return sprintf( __( '1 in %s', 'rbx-data' ), number_format_i18n( max( 1, (int) floor( 1 / $p + 0.5 ) ) ) );
 	}

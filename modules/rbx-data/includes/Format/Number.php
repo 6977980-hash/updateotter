@@ -17,6 +17,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Number {
 
+	/** N1: from this chance up, show a percent ("73%") instead of "1 in N" (which would say "1 in 1"). Twin of PCT_ODDS in format.js. */
+	public const PCT_ODDS = 0.5;
+
 	public const DEFAULT_LADDER = array(
 		array( 's' => 'K', 'e' => 3 ),
 		array( 's' => 'M', 'e' => 6 ),
