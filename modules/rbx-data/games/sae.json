@@ -285,6 +285,7 @@
       "label__en": "Steal an Egg Calculator",
       "formula_plain__en": ["Income per second = the pet's base income × the mutation multiplier × the weight bonus × how many pets.", "No mutation counts as ×1, and an empty weight counts as the pet's base weight (bonus ×1).", "Weight bonus = (your weight ÷ the pet's base weight) to the power of 37/60. Above 125 times the base weight the bonus grows more slowly, to the power of 2/5."],
       "slices": ["core", "pets"],
+      "multi": { "max_rows": 10, "pass": "SAE-GPS-0001", "pass_mult": 2, "_source": "Phase 5 T02 (Ali approved 2026-12-11): add up several pets. X2 Money = \"Earn twice as much Cash\" on the game's official Roblox game-pass listing (game_passes.csv, price re-checked 2026-12-11). No pen-slot or optimizer claims." },
       "inputs": [
         { "key": "pet", "type": "ref", "target": "PET", "label__en": "Pet", "group_by": "rarity_id" },
         { "key": "mutation", "type": "ref", "target": "MUT", "label__en": "Mutation", "optional": true, "none_label__en": "No mutation" },

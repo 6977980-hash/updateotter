@@ -2,6 +2,7 @@
 import { createUI } from './ui.js';
 import { readState, writeState } from './state.js';
 import { loadSlices, mergeSlices } from './data-loader.js';
+import { createMulti } from './multi.js';
 
 const debounce = ( fn, ms ) => {
 	let id;
@@ -26,6 +27,9 @@ function init( root, ownsHash ) {
 	let data = { records: cfg.seed.records || {}, params: cfg.seed.params || {} };
 	let loaded = false;
 	ui.setFormulas( cfg.formulas );
+	// Phase 5 T02: "Total for several pets" (full calculator only; null when the tool has none).
+	const multi = cfg.multi && ! cfg.mini ? createMulti( root, cfg, ui ) : null;
+	const hashOf = ( values ) => writeState( values, schema ) + ( multi ? multi.hash() : '' );
 
 	// Slugs known from the server-rendered options, so links work before the slices arrive.
 	const known = ( target, slug ) =>
@@ -45,21 +49,30 @@ function init( root, ownsHash ) {
 
 	const saveState = debounce( ( values ) => {
 		if ( ownsHash ) {
-			history.replaceState( null, '', '#' + writeState( values, schema ) );
+			history.replaceState( null, '', '#' + hashOf( values ) );
 		}
 	}, 400 );
 
 	const run = ( announce ) => {
 		const r = ui.compute( data, { announce, partial: ! loaded } );
+		if ( multi ) {
+			multi.compute( data );
+		}
 		if ( r.ok && announce ) {
 			saveState( r.values );
 		}
 	};
+	if ( multi ) {
+		multi.onChange = () => run( true );
+	}
 
 	if ( ownsHash ) {
 		const st = readState( window.location.hash, schema, data, known );
 		if ( st.present ) {
 			ui.write( st.values );
+			if ( multi && multi.load( new URLSearchParams( window.location.hash.replace( /^#/, '' ) ) ) && ! st.notices.includes( 'reset' ) ) {
+				st.notices.push( 'reset' );
+			}
 			showNotices( st.notices );
 		}
 	}
@@ -80,7 +93,7 @@ function init( root, ownsHash ) {
 				return;
 			}
 			if ( ownsHash ) {
-				history.replaceState( null, '', '#' + writeState( r.values, schema ) );
+				history.replaceState( null, '', '#' + hashOf( r.values ) );
 			}
 			try {
 				await navigator.clipboard.writeText( window.location.href );
@@ -91,6 +104,9 @@ function init( root, ownsHash ) {
 		} );
 		actions.querySelector( '[data-rbx-reset]' ).addEventListener( 'click', () => {
 			ui.write( cfg.defaults );
+			if ( multi ) {
+				multi.reset();
+			}
 			showNotices( [] );
 			if ( ownsHash ) {
 				history.replaceState( null, '', window.location.pathname + window.location.search );

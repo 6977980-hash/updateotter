@@ -55,3 +55,17 @@ test( 'texts(): best, merchant note, next, keep and left out', () => {
 	assert.equal( x.best, 'NB' );
 	assert.equal( x.rows.length, 0 );
 } );
+
+test( 'payback(): own numbers only, free rod, next rod, minutes', async () => {
+	const { payback, hoursText } = await import( '../assets/js/rod-picker.js' );
+	const pt = { pay_none: 'NONE', pay_rate: 'R:%s', pay_best: 'B:%1$s|%2$s', pay_free: 'F:%s', pay_next: 'N:%1$s|%2$s|%3$s', pay_hours: '%s h', pay_min: '%s min' };
+	let r = compute( data, { budget: 5000, goal: 'speed', have: -1 } );
+	assert.equal( payback( r, data, null, pt, 'en', null ), 'NONE' );
+	assert.equal( payback( r, data, 0, pt, 'en', null ), 'NONE' );
+	// 40 fish x 100 C$ = 4,000 C$/h: Mid (4,500) = 1.1 h; Top needs 1,495,000 more = 373.8 h.
+	assert.equal( payback( r, data, 4000, pt, 'en', null ), 'R:4K B:Mid|1.1 h N:1.5M|Top|373.8 h' );
+	r = compute( data, { budget: 0, goal: 'speed', have: -1 } );
+	assert.equal( payback( r, data, 4000, pt, 'en', null ), 'R:4K F:Cheap N:4.5K|Mid|1.1 h' );
+	assert.equal( hoursText( 0.25, pt, 'en' ), '15 min' );
+	assert.equal( hoursText( 0.001, pt, 'en' ), '1 min' );
+} );

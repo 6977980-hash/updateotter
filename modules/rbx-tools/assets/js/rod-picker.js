@@ -150,6 +150,31 @@ export function texts( r, data, t, locale, ladder ) {
 	return { best, next, have, left, rows };
 }
 
+// Phase 5 T04: "hours of fishing" from the player's own catches per hour and C$ per fish.
+// We do not know catch rates, so nothing here is our number except the rod price.
+export function hoursText( h, t, locale ) {
+	if ( h < 1 ) {
+		return fill( t.pay_min, String( Math.max( 1, Math.round( h * 60 ) ) ) );
+	}
+	return fill( t.pay_hours, formatValue( h, 'decimal(1)', locale ) );
+}
+
+// rate = C$ per hour (catches x average C$), or null. Returns one sentence block.
+export function payback( r, data, rate, t, locale, ladder ) {
+	if ( ! ( rate > 0 ) ) {
+		return t.pay_none;
+	}
+	const parts = [ fill( t.pay_rate, formatValue( rate, 'abbr', locale, ladder ) ) ];
+	if ( r.best !== null ) {
+		const b = data.rods[ r.best ];
+		parts.push( b.c === 0 ? fill( t.pay_free, b.name ) : fill( t.pay_best, b.name, hoursText( b.c / rate, t, locale ) ) );
+	}
+	if ( r.next !== null && r.need > 0 ) {
+		parts.push( fill( t.pay_next, formatValue( r.need, 'abbr', locale, ladder ), data.rods[ r.next ].name, hoursText( r.need / rate, t, locale ) ) );
+	}
+	return parts.join( ' ' );
+}
+
 const COLS = [ 'price', 'where', 'luck', 'lure', 'control', 'res', 'kg' ];
 
 function init( root ) {
@@ -181,6 +206,12 @@ function init( root ) {
 		if ( b !== null && /^\d{1,16}(\.\d+)?$/.test( b ) ) {
 			inputs.budget.value = formatValue( Number( b ), 'abbr', cfg.locale, cfg.ladder );
 		}
+		for ( const key of [ 'cph', 'avg' ] ) {
+			const v = p.get( key );
+			if ( v !== null && inputs[ key ] && /^\d{1,16}(\.\d+)?$/.test( v ) ) {
+				inputs[ key ].value = formatValue( Number( v ), 'abbr', cfg.locale, cfg.ladder );
+			}
+		}
 		for ( const key of [ 'goal', 'have' ] ) {
 			const v = p.get( key );
 			if ( v !== null && inputs[ key ] && [ ...inputs[ key ].options ].some( ( o ) => o.value === v ) ) {
@@ -204,7 +235,30 @@ function init( root ) {
 			goal: inputs.goal.value,
 			have: inputs.have ? parseInt( inputs.have.value, 10 ) : -1,
 		};
-		const x = texts( compute( cfg, pick ), cfg, t, cfg.locale, cfg.ladder );
+		// Optional own numbers: an empty box means "not typed"; a bad one shows its error and no hours.
+		const own = {};
+		for ( const [ key, max ] of [ [ 'cph', 1e6 ], [ 'avg', 1e15 ] ] ) {
+			const el = inputs[ key ];
+			if ( ! el ) {
+				continue;
+			}
+			const e = document.getElementById( el.id + '-e' );
+			const pr = el.value.trim() === '' ? { ok: true, value: null } : parseNumber( el.value, cfg.locale, cfg.ladder, '', { max } );
+			own[ key ] = pr.ok ? pr.value : null;
+			e.hidden = pr.ok;
+			e.textContent = pr.ok ? '' : t[ pr.error ] || t.invalid;
+			if ( pr.ok ) {
+				el.removeAttribute( 'aria-invalid' );
+			} else {
+				el.setAttribute( 'aria-invalid', 'true' );
+			}
+		}
+		const rate = own.cph > 0 && own.avg > 0 ? own.cph * own.avg : null;
+		const res = compute( cfg, pick );
+		const x = texts( res, cfg, t, cfg.locale, cfg.ladder );
+		if ( out.pay ) {
+			out.pay.textContent = payback( res, cfg, rate, t, cfg.locale, cfg.ladder );
+		}
 		out.best.textContent = x.best;
 		out.next.textContent = x.next;
 		out.have.textContent = x.have;
@@ -234,6 +288,10 @@ function init( root ) {
 			if ( pick.have >= 0 ) {
 				p.set( 'have', String( pick.have ) );
 			}
+			if ( rate !== null ) {
+				p.set( 'cph', String( own.cph ) );
+				p.set( 'avg', String( own.avg ) );
+			}
 			history.replaceState( null, '', '#' + p.toString() );
 			clearTimeout( timer );
 			timer = setTimeout( () => {
@@ -246,10 +304,15 @@ function init( root ) {
 	if ( inputs.have ) {
 		inputs.have.addEventListener( 'change', () => update( true ) );
 	}
-	inputs.budget.addEventListener( 'input', () => {
-		clearTimeout( typing );
-		typing = setTimeout( () => update( true ), 300 );
-	} );
+	for ( const key of [ 'budget', 'cph', 'avg' ] ) {
+		if ( ! inputs[ key ] ) {
+			continue;
+		}
+		inputs[ key ].addEventListener( 'input', () => {
+			clearTimeout( typing );
+			typing = setTimeout( () => update( true ), 300 );
+		} );
+	}
 	root.querySelector( 'form' ).addEventListener( 'submit', ( e ) => {
 		e.preventDefault();
 		update( true );

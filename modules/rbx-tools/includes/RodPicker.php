@@ -104,12 +104,27 @@ final class RodPicker {
 			$out .= '<option value="' . esc_attr( (string) $i ) . '">' . esc_html( $rod['name'] ) . '</option>';
 		}
 		$out .= '</select></div>';
+		// Phase 5 T04: the player's own numbers, for "hours of fishing". We do not know catch rates.
+		$out .= '<fieldset class="rbx-rods__own"><legend>' . esc_html__( 'Your own numbers (optional)', 'rbx-tools' ) . '</legend>'
+			. '<p class="rbx-advisor__hint" id="' . esc_attr( $id ) . '-own-h">' . esc_html__( 'From your own fishing. We do not know catch rates, so the hours below use only what you type here.', 'rbx-tools' ) . '</p>';
+		foreach ( array(
+			'cph' => array( __( 'Fish you catch per hour', 'rbx-tools' ), __( 'Like 40.', 'rbx-tools' ) ),
+			'avg' => array( __( 'Average C$ you sell one fish for', 'rbx-tools' ), __( 'Like 120 or 1.5K.', 'rbx-tools' ) ),
+		) as $k => $l ) {
+			$oid  = $id . '-' . $k;
+			$out .= '<div class="rbx-calc__field"><label for="' . esc_attr( $oid ) . '">' . esc_html( $l[0] ) . '</label>'
+				. '<p class="rbx-advisor__hint" id="' . esc_attr( $oid ) . '-h">' . esc_html( $l[1] ) . '</p>'
+				. '<span class="rbx-calc__num"><input type="text" id="' . esc_attr( $oid ) . '" name="' . esc_attr( $k ) . '" value="" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="done" data-rbx-rods="' . esc_attr( $k ) . '" aria-describedby="' . esc_attr( $id . '-own-h ' . $oid . '-h ' . $oid . '-e' ) . '"></span>'
+				. '<p class="rbx-calc__err" id="' . esc_attr( $oid ) . '-e" hidden></p></div>';
+		}
+		$out .= '</fieldset>';
 		$out .= '</form>';
 		$out .= '<noscript><p class="rbx-note">' . esc_html__( 'Turn on JavaScript to change the picks; the example below is still accurate.', 'rbx-tools' ) . '</p></noscript>';
 		$out .= '<div class="rbx-calc__result"><dl class="rbx-calc__outs">'
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Best rod for your C$', 'rbx-tools' ) . '</dt><dd data-rbx-out="best">' . esc_html( $x['best'] ) . '</dd></div>'
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Save up for', 'rbx-tools' ) . '</dt><dd data-rbx-out="next">' . esc_html( $x['next'] ) . '</dd></div>'
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Your rod now', 'rbx-tools' ) . '</dt><dd data-rbx-out="have">' . esc_html( $x['have'] ) . '</dd></div>'
+			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Hours of fishing (your numbers)', 'rbx-tools' ) . '</dt><dd data-rbx-out="pay">' . esc_html( $t['pay_none'] ) . '</dd></div>'
 			. '</dl></div>';
 		$out .= '<h3>' . esc_html__( 'Best rods you can buy now', 'rbx-tools' ) . '</h3>';
 		$out .= '<p class="rbx-advisor__empty" data-rbx-empty' . ( $x['rows'] ? ' hidden' : '' ) . '>' . esc_html( $t['none'] ) . '</p>';
@@ -503,6 +518,19 @@ final class RodPicker {
 			'negative'      => __( 'The number cannot be negative.', 'rbx-tools' ),
 			'too_big'       => __( 'That number is too big.', 'rbx-tools' ),
 			'ambiguous'     => __( 'Use a dot for decimals, like 1.5.', 'rbx-tools' ),
+			'pay_none'      => __( 'Type your fish per hour and C$ per fish to see how long each rod takes to pay for.', 'rbx-tools' ),
+			/* translators: %s: C$ per hour */
+			'pay_rate'      => __( 'With your numbers you make about %s C$ an hour.', 'rbx-tools' ),
+			/* translators: 1: rod name, 2: time, like 3.5 hours */
+			'pay_best'      => __( 'The %1$s costs about %2$s of fishing.', 'rbx-tools' ),
+			/* translators: %s: rod name */
+			'pay_free'      => __( 'The %s is free.', 'rbx-tools' ),
+			/* translators: 1: C$ still needed, 2: rod name, 3: time */
+			'pay_next'      => __( 'Saving the %1$s C$ more for the %2$s takes about %3$s.', 'rbx-tools' ),
+			/* translators: %s: number of hours */
+			'pay_hours'     => __( '%s hours', 'rbx-tools' ),
+			/* translators: %s: number of minutes */
+			'pay_min'       => __( '%s minutes', 'rbx-tools' ),
 		);
 	}
 }

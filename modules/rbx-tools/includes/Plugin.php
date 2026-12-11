@@ -44,7 +44,7 @@ final class Plugin {
 		// their full URL, so WordPress's import map sends the relative imports in calculator.js
 		// ('./ui.js') to the versioned URL and a deploy never mixes old and new files (UO-56 part).
 		$deps = array();
-		foreach ( array( 'ui', 'state', 'data-loader', 'formula-engine', 'format', 'parse-input', 'validate' ) as $m ) {
+		foreach ( array( 'ui', 'state', 'data-loader', 'formula-engine', 'format', 'parse-input', 'validate', 'multi' ) as $m ) {
 			$url = RBX_TOOLS_URL . 'assets/js/' . $m . '.js';
 			wp_register_script_module( $url, $url, array(), self::ver( 'assets/js/' . $m . '.js' ) );
 			$deps[] = $url;
