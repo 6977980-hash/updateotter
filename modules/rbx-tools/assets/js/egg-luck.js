@@ -56,6 +56,44 @@ export function count( n, t, locale ) {
 	return n === null ? t.never : fill( n === 1 ? t.egg_one : t.eggs_n, formatValue( n, 'int', locale ) );
 }
 
+// Phase 6 (competitor item 3): the player's own seconds per egg (optional), from 1 s to 1 hour.
+// Empty means "not given" and is not an error. Twin of EggLuck::trip_ok().
+export const TRIP_MIN = 1;
+export const TRIP_MAX = 3600;
+export function readTrip( text, locale ) {
+	if ( String( text ).trim() === '' ) {
+		return { ok: true, value: null, error: null };
+	}
+	const p = parseNumber( text, locale, null, '', { min: TRIP_MIN, max: TRIP_MAX } );
+	return p.ok ? { ok: true, value: p.value, error: null } : p;
+}
+
+// Hours to check `need` eggs at `secs` seconds each; null when either is missing.
+// Twin of EggLuck::hours().
+export function hours( need, secs ) {
+	if ( need === null || ! ( secs > 0 ) ) {
+		return null;
+	}
+	return ( need * secs ) / 3600;
+}
+
+// "45 min", "1 hour", "5.8 hours"; "Never" for an egg that cannot spawn, a dash without a time.
+// Twin of EggLuck::time_text().
+export function timeText( h, need, t, locale ) {
+	if ( need === null ) {
+		return t.never;
+	}
+	if ( h === null ) {
+		return '—';
+	}
+	const min = Math.max( 1, Math.round( h * 60 ) );
+	if ( min < 60 ) {
+		return fill( t.time_min, formatValue( min, 'int', locale ) );
+	}
+	const txt = formatValue( h, 'decimal(1)', locale );
+	return txt === formatValue( 1, 'decimal(1)', locale ) ? t.time_hour_one : fill( t.time_hours, txt );
+}
+
 function init( root ) {
 	const cfgEl = root.querySelector( '.rbx-luck-config' );
 	const inputs = {};
@@ -73,6 +111,7 @@ function init( root ) {
 	} );
 	const live = root.querySelector( '[data-rbx-live]' );
 	const err = document.getElementById( inputs.n.id + '-e' );
+	const terr = inputs.trip ? document.getElementById( inputs.trip.id + '-e' ) : null;
 	let timer;
 
 	// UO2-25: a bad count shows the error and blanks only the answer that uses it; the
@@ -90,10 +129,28 @@ function init( root ) {
 		return p.value;
 	};
 
+	// The trip time box: empty is fine (the time answers show a dash), a bad value shows its error.
+	const readT = () => {
+		if ( ! inputs.trip ) {
+			return null;
+		}
+		const p = readTrip( inputs.trip.value, cfg.locale );
+		if ( ! p.ok ) {
+			terr.textContent = t[ p.error ] || t.invalid;
+			terr.hidden = false;
+			inputs.trip.setAttribute( 'aria-invalid', 'true' );
+			return null;
+		}
+		terr.hidden = true;
+		inputs.trip.removeAttribute( 'aria-invalid' );
+		return p.value;
+	};
+
 	const update = ( announce ) => {
 		const egg = cfg.eggs[ Number( inputs.egg.value ) ];
 		const mut = inputs.mut && inputs.mut.value !== '' ? cfg.muts[ Number( inputs.mut.value ) ] : null;
 		const n = readN();
+		const secs = readT();
 		if ( ! egg ) {
 			return;
 		}
@@ -109,10 +166,20 @@ function init( root ) {
 			out.after_label.textContent = fill( t.after_label, formatValue( n, 'int', cfg.locale ) );
 			out.after.textContent = formatValue( r.after, 'prob', cfg.locale );
 		}
+		if ( out.per_hour ) {
+			out.per_hour.textContent = secs === null ? '—' : formatValue( 3600 / secs, 'decimal(1)', cfg.locale );
+			[ 'h50', 'h90', 'h99' ].forEach( ( k, i ) => {
+				out[ k ].textContent = timeText( hours( r.need[ i ], secs ), r.need[ i ], t, cfg.locale );
+			} );
+		}
 		if ( announce ) {
 			clearTimeout( timer );
 			timer = setTimeout( () => {
-				live.textContent = n === null ? err.textContent : fill( t.live, out.each.textContent, out.n90.textContent );
+				let msg = n === null ? err.textContent : fill( t.live, out.each.textContent, out.n90.textContent );
+				if ( n !== null && secs !== null && out.h90 ) {
+					msg += ' ' + fill( t.live_time, out.h90.textContent );
+				}
+				live.textContent = msg;
 			}, 600 );
 		}
 	};
