@@ -311,5 +311,40 @@ export function createUI( root, cfg ) {
 		return { values, ok: ! waiting };
 	}
 
-	return { setFormulas, read, write, compute, controls, form };
+	// One row of values through the first formula, for the "several pets" total (Phase 5 T02).
+	// raw = { input key: slug | number | null }. Same weight fallback as compute() (UO-34).
+	// Returns { v, ignored } or { waiting: true } (record not loaded yet) or { na: reason }.
+	function evalFirst( raw, data ) {
+		const f = compiled.find( ( x ) => outs.has( x.key ) );
+		if ( ! f || ! f.ast ) {
+			return { na: f ? f.na || 'na' : 'na' };
+		}
+		const inp = {};
+		for ( const d of cfg.inputs ) {
+			inp[ d.key ] = d.type === 'ref' ? idFor( d.key, raw[ d.key ] ?? '' ) : raw[ d.key ];
+		}
+		const fail = ( e ) => {
+			if ( e instanceof Unavailable && e.reason === 'record' ) {
+				return { waiting: true };
+			}
+			return { na: e instanceof Unavailable ? e.reason : 'na' };
+		};
+		try {
+			return { v: evaluate( f.ast, inp, data ), ignored: false };
+		} catch ( e ) {
+			const optional = cfg.inputs.filter( ( d ) => d.type === 'number' && d.optional && typeof inp[ d.key ] === 'number' );
+			if ( ! ( e instanceof Unavailable ) || e.reason === 'record' || ! optional.length ) {
+				return fail( e );
+			}
+			const without = { ...inp };
+			optional.forEach( ( d ) => ( without[ d.key ] = null ) );
+			try {
+				return { v: evaluate( f.ast, without, data ), ignored: true };
+			} catch ( e2 ) {
+				return fail( e2 );
+			}
+		}
+	}
+
+	return { setFormulas, read, write, compute, evalFirst, controls, form };
 }

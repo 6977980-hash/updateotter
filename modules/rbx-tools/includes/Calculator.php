@@ -24,9 +24,10 @@ final class Calculator {
 	private static int $n = 0;
 
 	/**
-	 * @param array<string, string> $fixed Input key => record ID shown as fixed text (mini calculator).
+	 * @param array<string, string> $fixed  Input key => record ID shown as fixed text (mini calculator).
+	 * @param bool                  $extras False leaves out the "Total for several pets" box (embed page).
 	 */
-	public static function render( string $game_key, string $tool_key, array $fixed = array(), bool $mini = false ): string {
+	public static function render( string $game_key, string $tool_key, array $fixed = array(), bool $mini = false, bool $extras = true ): string {
 		$game = Api::game( $game_key );
 		$tool = $game ? $game->tool( $tool_key ) : null;
 		if ( ! $game || ! $tool ) {
@@ -125,6 +126,11 @@ final class Calculator {
 			),
 			'i18n'     => self::strings(),
 		);
+		// Phase 5 T02: the full calculator can add up several pets, with an optional Cash game pass.
+		$multi = ! $mini && $extras && ! $fixed && is_array( $tool['multi'] ?? null ) ? self::multi( $ds, (array) $tool['multi'], $id ) : null;
+		if ( $multi ) {
+			$config['multi'] = $multi['config'];
+		}
 
 		// GR-25: the date of the data the tool uses (the oldest wiki copy date of its records), not a page field.
 		// The version carries the date our file was rebuilt, which can be later; say so, so the two dates don't look contradictory.
@@ -180,6 +186,7 @@ final class Calculator {
 			. '<p class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-rbx-live></p>';
 		if ( ! $mini ) {
 			$out .= '<div class="rbx-calc__actions" hidden data-rbx-actions><button type="button" class="button" data-rbx-copy>' . esc_html__( 'Copy link', 'rbx-tools' ) . '</button> <button type="button" class="button button-secondary" data-rbx-reset>' . esc_html__( 'Reset', 'rbx-tools' ) . '</button> <span class="rbx-live" role="status" data-rbx-copy-status></span></div>';
+			$out .= $multi ? $multi['html'] : '';
 			$out .= self::formula_notes( $tool );
 		}
 		$out .= '<script type="application/json" class="rbx-calc-config">' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script></section>';
@@ -295,6 +302,50 @@ final class Calculator {
 				$shown = is_numeric( $value ) ? \RBX\Data\Format\Number::format( $value + 0, ! empty( $d['integer'] ) ? 'int' : 'plain' ) : '';
 				return '<div class="rbx-calc__field"><label for="' . esc_attr( $fid ) . '">' . $label . '</label><span class="rbx-calc__num"><input type="text" id="' . esc_attr( $fid ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( $shown ) . '" inputmode="' . ( ! empty( $d['integer'] ) ? 'numeric' : 'decimal' ) . '" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="done" data-rbx-input="' . esc_attr( $key ) . '" aria-describedby="' . esc_attr( $fid ) . '-e">' . $suffix . '</span>' . $err . '</div>';
 		}
+	}
+
+	/**
+	 * "Total for several pets" box (Phase 5 T02). Hidden until multi.js runs, since it only works with
+	 * JavaScript. The pass checkbox shows only when the pass record is live and has a Robux price; its
+	 * multiplier comes from the tool config (the pass's store listing says "twice as much Cash").
+	 *
+	 * @param array<string, mixed> $m Tool "multi" config: max_rows, pass (GPS record ID), pass_mult.
+	 * @return array{html: string, config: array<string, mixed>}
+	 */
+	private static function multi( Dataset $ds, array $m, string $id ): array {
+		$max   = max( 2, min( 20, (int) ( $m['max_rows'] ?? 10 ) ) );
+		$cfg   = array( 'max_rows' => $max );
+		$pass  = '';
+		$rec   = is_string( $m['pass'] ?? null ) ? $ds->get( (string) $m['pass'] ) : null;
+		$mult  = (float) ( $m['pass_mult'] ?? 0 );
+		$robux = $rec ? ( $rec['data']['price_robux'] ?? null ) : null;
+		$loc   = \RBX\Data\Content\Lang::num();
+		if ( $rec && 'live' === ( $rec['status'] ?? '' ) && $mult > 1 && is_numeric( $robux ) ) {
+			$cfg['pass_mult'] = $mult;
+			$pid              = $id . '-pass';
+			/* translators: 1: game pass name, 2: price in Robux */
+			$label = sprintf( __( 'I have the %1$s game pass (%2$s Robux)', 'rbx-tools' ), (string) $rec['name'], \RBX\Data\Format\Number::format( (float) $robux, 'int', $loc ) );
+			/* translators: %s: multiplier, like ×2 */
+			$hint = sprintf( __( 'The pass\'s Roblox store listing says it earns twice as much Cash, so the total is multiplied by %s. Other boosts are not included.', 'rbx-tools' ), \RBX\Data\Format\Number::format( $mult, 'mult', $loc ) );
+			$pass = '<div class="rbx-calc__field rbx-calc__field--check"><input type="checkbox" id="' . esc_attr( $pid ) . '" data-rbx-pass aria-describedby="' . esc_attr( $pid ) . '-h"> <label for="' . esc_attr( $pid ) . '">' . esc_html( $label ) . '</label></div>'
+				. '<p class="rbx-calc__meta" id="' . esc_attr( $pid ) . '-h">' . esc_html( $hint ) . '</p>';
+		}
+		$tid = $id . '-multi-t';
+		/* translators: %s: number of pets */
+		$max_text = sprintf( __( 'You can add up to %s pets here.', 'rbx-tools' ), (string) $max );
+		$html     = '<section class="rbx-calc__multi" aria-labelledby="' . esc_attr( $tid ) . '" data-rbx-multi hidden>'
+			. '<h2 class="rbx-calc__multi-title" id="' . esc_attr( $tid ) . '">' . esc_html__( 'Total for several pets', 'rbx-tools' ) . '</h2>'
+			. '<p class="rbx-calc__meta">' . esc_html__( 'The pet above is pet 1. Add the other pets you have to see their income added up. This only adds up the pets you enter; it does not choose pets for you.', 'rbx-tools' ) . '</p>'
+			. '<ol class="rbx-calc__rows" data-rbx-rows></ol>'
+			. '<p class="rbx-calc__add"><button type="button" class="button button-secondary" data-rbx-add>' . esc_html__( 'Add another pet', 'rbx-tools' ) . '</button></p>'
+			. '<p class="rbx-calc__meta" data-rbx-max hidden>' . esc_html( $max_text ) . '</p>'
+			. $pass
+			. '<dl class="rbx-calc__outs rbx-calc__total"><div class="rbx-calc__out"><dt data-rbx-total-label>' . esc_html__( 'Total for 1 pet', 'rbx-tools' ) . '</dt><dd><span class="rbx-calc__v" data-rbx-total aria-live="polite"></span></dd></div></dl>'
+			. '</section>';
+		return array(
+			'html'   => $html,
+			'config' => $cfg,
+		);
 	}
 
 	/** True for a mutation whose multiplier field (income_mult, or value_mult in Fisch) has no number. */
@@ -428,6 +479,17 @@ final class Calculator {
 			'noMatch'     => __( 'Nothing called "%s" in this list. Check the spelling or pick from the list below.', 'rbx-tools' ),
 			'loadError'   => __( 'The live calculator could not load. The example result shown is correct for the default inputs.', 'rbx-tools' ),
 			'retry'       => __( 'Try again', 'rbx-tools' ),
+			/* translators: %s: pet number in the list, like 2 */
+			'petN'        => __( 'Pet %s', 'rbx-tools' ),
+			'remove'      => __( 'Remove', 'rbx-tools' ),
+			/* translators: %s: pet number in the list, like 2 */
+			'removeN'     => __( 'Remove pet %s', 'rbx-tools' ),
+			'rowIncome'   => __( 'Income:', 'rbx-tools' ),
+			'totalOne'    => __( 'Total for 1 pet', 'rbx-tools' ),
+			/* translators: %s: number of pets */
+			'totalN'      => __( 'Total for %s pets', 'rbx-tools' ),
+			'multiFix'    => __( 'Fix the highlighted field to see the total', 'rbx-tools' ),
+			'multiUnknown' => __( 'Not known yet: one of these pets has no income on the wiki', 'rbx-tools' ),
 		);
 	}
 

@@ -572,3 +572,82 @@
 		grid-template-columns: 2fr 1fr 1fr;
 	}
 }
+
+/* Phase 5 T02: "Total for several pets" under the full calculator (multi.js). */
+.rbx-calc__multi {
+	margin-top: var(--sp-5, 24px);
+	padding-top: var(--sp-4, 16px);
+	border-top: 1px solid var(--border, #d5dce5);
+}
+.rbx-calc__multi-title {
+	font-size: var(--fs-lg, 1.25rem);
+	margin: 0 0 var(--sp-2, 8px);
+}
+.rbx-calc__rows {
+	list-style: none;
+	margin: var(--sp-3, 12px) 0 0;
+	padding: 0;
+	display: grid;
+	gap: var(--sp-3, 12px);
+}
+.rbx-calc__row fieldset {
+	margin: 0;
+	border: 1px solid var(--border, #d5dce5);
+	border-radius: var(--r-sm, 6px);
+	padding: var(--sp-2, 8px) var(--sp-3, 12px) var(--sp-3, 12px);
+	display: grid;
+	gap: var(--sp-2, 8px);
+}
+.rbx-calc__row legend {
+	font-weight: 700;
+	padding: 0 4px;
+}
+.rbx-calc__row .rbx-calc__field {
+	margin: 0;
+}
+.rbx-calc__row-out {
+	margin: 0;
+}
+.rbx-calc__row-remove {
+	justify-self: start;
+}
+.rbx-calc__add {
+	margin: var(--sp-3, 12px) 0 0;
+}
+.rbx-calc__total {
+	margin-top: var(--sp-3, 12px);
+}
+.rbx-calc__total .rbx-calc__out:first-child .rbx-calc__v {
+	font-size: 1.5rem;
+}
+.rbx-calc__multi.is-stale .rbx-calc__total .rbx-calc__v {
+	font-size: var(--fs-sm, 0.875rem);
+	color: var(--danger, #b42318);
+}
+@media (min-width: 900px) {
+	/* Left column only, so the sticky result on the right never covers it. */
+	.rbx-calc:not(.rbx-calc--mini) > .rbx-calc__multi:not(.rbx-calc__form):not(.rbx-calc__result):not(.rbx-calc__info) {
+		grid-column: 1;
+	}
+}
+@media (min-width: 700px) {
+	.rbx-calc__row fieldset {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: end;
+	}
+	.rbx-calc__row legend {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Phase 5 T04: rod picker "Your own numbers (optional)". */
+.rbx-rods__own {
+	margin: var(--sp-3, 12px) 0 0;
+	border: 1px solid var(--border, #d5dce5);
+	border-radius: var(--r-sm, 6px);
+	padding: var(--sp-2, 8px) var(--sp-3, 12px) var(--sp-3, 12px);
+}
+.rbx-rods__own legend {
+	font-weight: 700;
+	padding: 0 4px;
+}

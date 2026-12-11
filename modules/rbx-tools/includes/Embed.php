@@ -97,7 +97,7 @@ final class Embed {
 		if ( ! $game || '' === $tool ) {
 			return '';
 		}
-		$calc = Calculator::render( $game->key(), $tool );
+		$calc = Calculator::render( $game->key(), $tool, array(), false, false );
 		if ( '' === $calc ) {
 			return '';
 		}
