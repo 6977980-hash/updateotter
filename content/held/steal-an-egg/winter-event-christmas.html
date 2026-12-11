@@ -1,29 +1,19 @@
-<!-- HELD SECTION (2026-11-28, owner decision): the Christmas part of the Steal an Egg winter guide.
+<!-- HELD SECTION (2026-11-28, owner decision; changed 2026-12-11): the rest of the Christmas part of the Steal an Egg winter guide.
 Nothing in content/held/ is synced to WordPress (only content/pages/ is), so this file never goes live on its own.
 No countdown page and no separate Christmas guide: the Christmas update goes into the winter guide, so one URL keeps growing.
 
-WHEN to paste it: a Christmas event (title or preview mentions Christmas, Xmas, Santa, holiday, gifts, presents, snowman, elves...) is listed on the Roblox events API for universe 10563114921 AND its pets/eggs are imported and live on the site (normal watcher import, wiki stable 1h+). Not before: no "coming soon" or "not announced yet" text, so nothing thin goes live.
+2026-12-11 (Ali approved): a Christmas PREVIEW is already LIVE in content/pages/steal-an-egg/guides/winter-event.html, section id "christmas" ("The Christmas event: Wrath of Krampus"), with the event name, story and times from the Roblox event API (Sat 12 Dec 2026 15:00 UTC to Wed 16 Dec 19:00 UTC). So the H2 and the times are no longer in this file.
+
+WHEN to paste the rest: once the Christmas pets/eggs are imported and live on the site (normal watcher import, wiki stable 1h+; WATCHER.md "Christmas day plan").
 
 HOW (gag-seo/updates/PLAYBOOK.md section 6, step 5):
-1. Paste everything below the END-OF-NOTES line into content/pages/steal-an-egg/guides/winter-event.html, replacing the one-line "Christmas section held" comment there (it sits after the best-pets section, before the plan).
-2. Replace every rbx-todo box with real copy in our own words. Facts only from the Roblox event page and the community wiki (say "Source: community wiki"); tracker-only mechanics say "Source: community reports". Leave out a part nothing is known about. Link each pet and egg page. Event times get an rbx-allow-number comment; game numbers use [rbx_value] or [rbx_income].
-3. Add facts for each claim (best_in_biome, rarity, earns_more) to the winter-event entry in content/guides.json, and add "and the Christmas update" to its summary, the seo.json description, and (if it fits in 60 characters) the page title.
+1. In the winter guide, find the comment starting "christmas-pending:" inside the christmas section. Replace that comment AND the paragraph right after it ("The event page does not name any Christmas pets...") with everything below the END-OF-NOTES line.
+2. Replace every rbx-todo box with real copy in our own words. Facts only from the Roblox event page and the community wiki (say "Source: community wiki"); tracker-only mechanics say "Source: community reports". Leave out a part nothing is known about. Link each pet and egg page. Event times get an rbx-allow-number comment; game numbers use [rbx_value] or [rbx_income]. Also update the live "Christmas:" line at the top of the guide with the best Christmas pet, and the section's second paragraph if the wiki shows more (biome name, whether it replaces the Tundra).
+3. Add facts for each claim (best_in_biome, rarity, earns_more) to the winter-event entry in content/guides.json. Title, label, summary and seo.json description already mention Christmas; add "pets" wording to the description if it fits.
 4. If the Christmas update is large (its own biome AND 8+ new pets), still ship it here first, then ask Ali whether it should get its own guide.
-5. python3 tools/guides/check.py must pass; one PR, auto-merge on green CI. Do not use Request indexing while the core update is running.
+5. python3 tools/guides/check.py must pass; one PR, auto-merge on green CI. Give Ali the guide URL https://updateotter.com/steal-an-egg/guides/winter-event/ for Request indexing.
 6. Delete this file in the same PR, and note it in the update note.
 END-OF-NOTES -->
-
-<!-- wp:heading {"anchor":"christmas"} -->
-<h2 class="wp-block-heading" id="christmas">The Christmas update</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph {"className":"rbx-todo"} -->
-<p class="rbx-todo">[TODO times: the Christmas event's name and its start and end in UTC from the Roblox event page, plus Pakistan time (UTC+5) and "in India add 30 minutes", with an rbx-allow-number comment]</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:paragraph {"className":"rbx-todo"} -->
-<p class="rbx-todo">[TODO what it adds, in our own words: what the event preview says, and whether it is a new biome, a shop, gifts or a mode; say whether it replaces Frozen Awakening or runs beside it]</p>
-<!-- /wp:paragraph -->
 
 <!-- wp:heading {"level":3,"anchor":"christmas-eggs"} -->
 <h3 class="wp-block-heading" id="christmas-eggs">Christmas eggs and pets</h3>
@@ -42,5 +32,5 @@ END-OF-NOTES -->
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph {"className":"rbx-todo"} -->
-<p class="rbx-todo">[TODO one quick answer for the FAQ at the end of the guide, for example "When does the Christmas event end?" or "Which Christmas pet earns the most?"; move it down into the Quick answers section]</p>
+<p class="rbx-todo">[TODO one quick answer for the FAQ at the end of the guide, for example "Which Christmas pet earns the most?" (the "When does the Christmas event end?" answer is already live); move it down into the Quick answers section]</p>
 <!-- /wp:paragraph -->
