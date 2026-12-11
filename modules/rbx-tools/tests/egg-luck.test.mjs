@@ -60,3 +60,33 @@ test( 'readChecked(): eggs checked must be a whole number from 1 (UO2-25)', asyn
 	assert.equal( readChecked( '', 'en' ).error, 'empty' );
 	assert.equal( readChecked( '2B', 'en' ).error, 'too_big' );
 } );
+
+// Phase 6: "your seconds per egg" turns egg counts into time. The same cases are checked
+// against the PHP twin in egg-luck.test.php.
+test( 'readTrip(): optional seconds per egg, 1 to 3600', async () => {
+	const { readTrip } = await import( '../assets/js/egg-luck.js' );
+	assert.deepEqual( readTrip( '', 'en' ), { ok: true, value: null, error: null } );
+	assert.deepEqual( readTrip( '  ', 'en' ), { ok: true, value: null, error: null } );
+	assert.equal( readTrip( '20', 'en' ).value, 20 );
+	assert.equal( readTrip( '12.5', 'en' ).value, 12.5 );
+	assert.equal( readTrip( '0.5', 'en' ).error, 'too_small' );
+	assert.equal( readTrip( '4000', 'en' ).error, 'too_big' );
+	assert.equal( readTrip( 'abc', 'en' ).error, 'invalid' );
+} );
+
+test( 'hours() and timeText()', async () => {
+	const { hours, timeText } = await import( '../assets/js/egg-luck.js' );
+	const tt = { never: 'Never', time_min: '%s min', time_hour_one: '1 hour', time_hours: '%s hours' };
+	assert.equal( hours( 1036, 20 ), ( 1036 * 20 ) / 3600 );
+	assert.equal( hours( null, 20 ), null );
+	assert.equal( hours( 100, null ), null );
+	assert.equal( timeText( hours( 1036, 20 ), 1036, tt, 'en' ), '5.8 hours' );
+	assert.equal( timeText( hours( 312, 20 ), 312, tt, 'en' ), '1.7 hours' );
+	assert.equal( timeText( hours( 100, 20 ), 100, tt, 'en' ), '33 min' );
+	assert.equal( timeText( hours( 1, 1 ), 1, tt, 'en' ), '1 min' );
+	assert.equal( timeText( hours( 180, 20 ), 180, tt, 'en' ), '1 hour' );
+	assert.equal( timeText( hours( 178, 20 ), 178, tt, 'en' ), '59 min' );
+	assert.equal( timeText( hours( 100000, 30 ), 100000, tt, 'en' ), '833.3 hours' );
+	assert.equal( timeText( null, 500, tt, 'en' ), '—' );
+	assert.equal( timeText( null, null, tt, 'en' ), 'Never' );
+} );
