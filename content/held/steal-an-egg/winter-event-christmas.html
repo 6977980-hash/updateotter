@@ -4,10 +4,12 @@ No countdown page and no separate Christmas guide: the Christmas update goes int
 
 2026-12-11 (Ali approved): a Christmas PREVIEW is already LIVE in content/pages/steal-an-egg/guides/winter-event.html, section id "christmas" ("The Christmas event: Wrath of Krampus"), with the event name, story and times from the Roblox event API (Sat 12 Dec 2026 15:00 UTC to Wed 16 Dec 19:00 UTC). So the H2 and the times are no longer in this file.
 
+2026-12-12 (Ali approved): a facts-only "All Christmas pets so far" list (h3 id "christmas-pets", one h4 per Christmas biome: Nutcracker Kingdom, Candycane Forest, Christmas Village, Krampus Castle) is LIVE in the christmas section, just above the "christmas-pending:" comment. Names and biomes come from the wiki Drop Rates page; every new pet says "Rarity and income: not on the wiki yet." Keep that list. Each time a Christmas pet is imported and its page is live (normal watcher import, day-one index gate), in the same PR: link its name in that list and replace its "not on the wiki yet" sentence with its rarity and [rbx_value id field="base_income_per_s"] per second. Add a pet the wiki adds later to its biome list; never list a name that is not on the wiki. Krampus Castle reuses Tundra pets (Frostbite there = the Tundra pet, Frost Kraken internally). The "Christmas eggs and pets" part below is then the ranking/eggs part, under the list; do not repeat the full pet list there.
+
 WHEN to paste the rest: once the Christmas pets/eggs are imported and live on the site (normal watcher import, wiki stable 1h+; WATCHER.md "Christmas day plan").
 
 HOW (gag-seo/updates/PLAYBOOK.md section 6, step 5):
-1. In the winter guide, find the comment starting "christmas-pending:" inside the christmas section. Replace that comment AND the paragraph right after it ("The event page does not name any Christmas pets...") with everything below the END-OF-NOTES line.
+1. In the winter guide, find the comment starting "christmas-pending:" inside the christmas section. Replace that comment AND the paragraph right after it ("The Christmas eggs, the best Christmas pets and how the event works follow here...") with everything below the END-OF-NOTES line.
 2. Replace every rbx-todo box with real copy in our own words. Facts only from the Roblox event page and the community wiki (say "Source: community wiki"); tracker-only mechanics say "Source: community reports". Leave out a part nothing is known about. Link each pet and egg page. Event times get an rbx-allow-number comment; game numbers use [rbx_value] or [rbx_income]. Also update the live "Christmas:" line at the top of the guide with the best Christmas pet, and the section's second paragraph if the wiki shows more (biome name, whether it replaces the Tundra).
 3. Add facts for each claim (best_in_biome, rarity, earns_more) to the winter-event entry in content/guides.json. Title, label, summary and seo.json description already mention Christmas; add "pets" wording to the description if it fits.
 4. If the Christmas update is large (its own biome AND 8+ new pets), still ship it here first, then ask Ali whether it should get its own guide.
@@ -16,11 +18,11 @@ HOW (gag-seo/updates/PLAYBOOK.md section 6, step 5):
 END-OF-NOTES -->
 
 <!-- wp:heading {"level":3,"anchor":"christmas-eggs"} -->
-<h3 class="wp-block-heading" id="christmas-eggs">Christmas eggs and pets</h3>
+<h3 class="wp-block-heading" id="christmas-eggs">Best Christmas pets and eggs</h3>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph {"className":"rbx-todo"} -->
-<p class="rbx-todo">[TODO list the Christmas eggs (linked) and the top Christmas pets by base income from the CSVs after the import, with rarity and the egg each comes from; compare the best one with the best winter event pet]</p>
+<p class="rbx-todo">[TODO the Christmas eggs (linked) and the top Christmas pets by base income from the CSVs after the import, with rarity and the egg each comes from; compare the best one with the best winter event pet]</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading {"level":3,"anchor":"christmas-how-it-works"} -->
