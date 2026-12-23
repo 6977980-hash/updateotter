@@ -160,7 +160,7 @@ return array( 'domain' => 'rbx-data', 'language' => 'id_ID', 'plural-forms' => '
 	'The %1$s is part of a limited event. Times, eggs and the best pets are in our %2$s.' => '%1$s adalah bagian dari event terbatas. Waktu, egg, dan pet terbaik ada di %2$s kami.',
 	'The community wiki gives this rule. We have not tested it in the game ourselves.' => 'Aturan ini dari wiki komunitas. Kami belum mengetesnya sendiri di game.',
 	'The latest update is %1$s, released on %2$s.' => 'Update terbaru adalah %1$s, dirilis pada %2$s.',
-	'The strongest pets of this event zone. It is only open during its event, so its eggs may not be available now.' => 'Pet terkuat dari zona event ini. Zona ini hanya buka selama event-nya, jadi telurnya mungkin tidak tersedia sekarang.',
+	'The strongest pets of this event zone. Introduced during an event. Current availability unconfirmed.' => 'Pet terkuat dari zona event ini. Diperkenalkan saat sebuah event. Ketersediaannya saat ini belum dipastikan.',
 	'The tier list is not ready yet. We rank pets only after testing them.' => 'Tier list belum siap. Kami hanya memeringkat pet setelah mengetesnya.',
 	'This is not confirmed yet. We will update it once we test it in the game.' => 'Ini belum dipastikan. Kami akan memperbaruinya setelah mengetesnya di game.',
 	'Too many answers from this connection. Please try again later.' => 'Terlalu banyak jawaban dari koneksi ini. Coba lagi nanti.',

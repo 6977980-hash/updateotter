@@ -1431,7 +1431,7 @@ final class Sections {
 			}
 			$slug = 'stage-' . sanitize_title( (string) $bio['slug'] );
 			/* translators: %s: event zone */
-			$out .= '<section class="rbx-stage" aria-labelledby="' . esc_attr( $slug ) . '"><h3 id="' . esc_attr( $slug ) . '">' . esc_html( sprintf( __( 'Event: %s', 'rbx-data' ), (string) $bio['name'] ) ) . '</h3><p>' . esc_html__( 'The strongest pets of this event zone. It is only open during its event, so its eggs may not be available now.', 'rbx-data' ) . ( '' !== trim( (string) ( $bio['data']['guide_path'] ?? '' ) ) ? ' <a href="' . esc_url( home_url( (string) $bio['data']['guide_path'] ) ) . '">' . esc_html__( 'Read the event guide', 'rbx-data' ) . '</a>.' : '' ) . '</p><ol class="rbx-top">' . $li . '</ol></section>';
+			$out .= '<section class="rbx-stage" aria-labelledby="' . esc_attr( $slug ) . '"><h3 id="' . esc_attr( $slug ) . '">' . esc_html( sprintf( __( 'Event: %s', 'rbx-data' ), (string) $bio['name'] ) ) . '</h3><p>' . esc_html__( 'The strongest pets of this event zone. Introduced during an event. Current availability unconfirmed.', 'rbx-data' ) . ( '' !== trim( (string) ( $bio['data']['guide_path'] ?? '' ) ) ? ' <a href="' . esc_url( home_url( (string) $bio['data']['guide_path'] ) ) . '">' . esc_html__( 'Read the event guide', 'rbx-data' ) . '</a>.' : '' ) . '</p><ol class="rbx-top">' . $li . '</ol></section>';
 		}
 		return '' === $out ? '' : $out . '<p class="rbx-note">' . esc_html__( 'Best pet means the highest base income from the community wiki. Hatch times are from the wiki too; the 2x Growth Speed pass halves them.', 'rbx-data' ) . '</p>';
 	}

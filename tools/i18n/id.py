@@ -203,7 +203,7 @@ RBX_DATA = {
     'None worth it': 'Tidak ada yang sepadan',
     'A faster pick has to hatch in half the time or less and still earn at least a twentieth as much as the best pet. "None worth it" means no other pet in that zone passes both.': 'Pilihan lebih cepat harus menetas dalam separuh waktu atau kurang dan tetap menghasilkan setidaknya seperdua puluh dari pet terbaik. "Tidak ada yang sepadan" berarti tidak ada pet lain di zona itu yang memenuhi keduanya.',
     'Event: %s': 'Event: %s',
-    'The strongest pets of this event zone. It is only open during its event, so its eggs may not be available now.': 'Pet terkuat dari zona event ini. Zona ini hanya buka selama event-nya, jadi telurnya mungkin tidak tersedia sekarang.',
+    'The strongest pets of this event zone. Introduced during an event. Current availability unconfirmed.': 'Pet terkuat dari zona event ini. Diperkenalkan saat sebuah event. Ketersediaannya saat ini belum dipastikan.',
     'Hunt value': 'Nilai berburu',
     'Hunt value, highest first': 'Nilai berburu, tertinggi dulu',
     'Best pet means the highest base income from the community wiki. Hatch times are from the wiki too; the 2x Growth Speed pass halves them.': 'Pet terbaik artinya pendapatan dasar tertinggi menurut wiki komunitas. Waktu menetas juga dari wiki; pass 2x Growth Speed membuatnya jadi separuh.',
