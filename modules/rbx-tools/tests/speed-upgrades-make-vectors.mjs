@@ -57,10 +57,10 @@ const trails = [ { name: 'No trail', slug: 'none', mult: 1, price: 0, rarity: ''
 		.map( ( r ) => ( { name: r.name, slug: r.slug, mult: Number( r.speed_mult ), price: Number( r.price_cash ), rarity: rar[ r.rarity_id ] || '' } ) )
 		.sort( ( a, b ) => a.price - b.price || a.mult - b.mult )
 );
-// SpeedCalculator::data(): live and limited biomes with a Speed, limited ones named "(event)".
+// SpeedCalculator::data(): live and limited biomes with a Speed, limited ones named "(event)" and flagged.
 const zones = csv( 'biomes.csv' )
 	.filter( ( r ) => ( r.status === 'live' || r.status === 'limited' ) && r.unlock_speed_required !== '' && ! Number.isNaN( Number( r.unlock_speed_required ) ) )
-	.map( ( r ) => ( { name: r.status === 'limited' ? r.name + ' (event)' : r.name, speed: Number( r.unlock_speed_required ) } ) )
+	.map( ( r ) => ( { name: r.status === 'limited' ? r.name + ' (event)' : r.name, speed: Number( r.unlock_speed_required ), event: r.status === 'limited' } ) )
 	.sort( ( a, b ) => a.speed - b.speed );
 const data = { treadmills, trails, zones };
 
@@ -71,7 +71,7 @@ const t = {
 };
 const cases = [];
 const cashes = [ 0, 100, 20000, 1e6, 3.2e9, 8e13, 1e18 ];
-const speeds = [ 0, 950, 5e6, 1.5e11, 1e15 ];
+const speeds = [ 0, 950, 5e6, 1.5e11, 2.9999e11, 3e11, 1e15 ];
 let n = 0;
 for ( const cash of cashes ) {
 	for ( const speed of speeds ) {

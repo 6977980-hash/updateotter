@@ -1,17 +1,17 @@
 // Speed calculator rules (speed.js; SpeedCalculator::compute() is its twin). UO2-09 (2026-12-08):
-// a live event biome counts as a biome you can reach, and bad input never yields a result.
+// bad input never yields a result.
 // Run: node --test modules/rbx-tools/tests/speed.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compute } from '../assets/js/speed.js';
+import { compute, zoneReach } from '../assets/js/speed.js';
 import { parseNumber } from '../assets/js/parse-input.js';
 
 const data = {
 	zones: [
 		{ name: 'Forest', speed: 0 },
 		{ name: 'Lake', speed: 900 },
-		{ name: 'Alien Planet', speed: 250e9 },
-		{ name: 'Tundra (event)', speed: 300e9 },
+		{ name: 'Alien Planet', speed: 150e9 },
+		{ name: 'Tundra (event)', speed: 300e9, event: true },
 	],
 	eggs: [
 		{ name: 'Big Egg', zone: 2, reward: 1e9 },
@@ -24,19 +24,30 @@ test( 'farthest and next biome', () => {
 	const r = compute( data, 1000, 5 );
 	assert.equal( r.far, 'Lake' );
 	assert.equal( r.next.name, 'Alien Planet' );
-	assert.equal( r.gap, 250e9 - 1000 );
+	assert.equal( r.gap, 150e9 - 1000 );
 	assert.deepEqual( r.eggs.map( ( e ) => e.name ), [ 'Lake Egg', 'Forest Egg' ] );
-	assert.equal( r.eggs[ 0 ].need, Math.ceil( ( 250e9 - 1000 ) / 100 ) );
+	assert.equal( r.eggs[ 0 ].need, Math.ceil( ( 150e9 - 1000 ) / 100 ) );
 } );
 
-test( '250B does not reach the event biome; 300B does', () => {
-	const a = compute( data, 250e9, 5 );
-	assert.equal( a.far, 'Alien Planet' );
-	assert.equal( a.next.name, 'Tundra (event)' );
-	assert.equal( a.gap, 50e9 );
-	const b = compute( data, 300e9, 5 );
-	assert.equal( b.far, 'Tundra (event)' );
-	assert.equal( b.next, null );
+test( 'F1: an event biome is never the farthest or the next biome', () => {
+	const before = compute( data, 149.99e9, 5 );
+	assert.equal( before.far, 'Lake' );
+	assert.equal( before.next.name, 'Alien Planet' );
+	for ( const speed of [ 150e9, 299.99e9, 300e9, 400e9 ] ) {
+		const r = compute( data, speed, 5 );
+		assert.equal( r.far, 'Alien Planet', String( speed ) );
+		assert.equal( r.next, null, String( speed ) );
+		assert.equal( r.gap, 0 );
+		assert.equal( r.eggs[ 0 ].need, null );
+	}
+} );
+
+test( 'F1: the event row says the event may be closed, never a plain yes', () => {
+	const t = { yes: 'Yes', no: 'Not yet', event: 'Enough Speed, but the event may be closed' };
+	const [ , , alien, tundra ] = data.zones;
+	assert.equal( zoneReach( tundra, 299.99e9, t ), t.no );
+	assert.equal( zoneReach( tundra, 300e9, t ), t.event );
+	assert.equal( zoneReach( alien, 150e9, t ), t.yes );
 } );
 
 test( 'bad input is rejected before compute()', () => {

@@ -47,7 +47,7 @@ export function compute( data, cash, speed, tm, tr, target, income ) {
 	if ( target >= 0 && data.zones[ target ] ) {
 		zone = target;
 	} else {
-		const i = data.zones.findIndex( ( z ) => z.speed > speed );
+		const i = data.zones.findIndex( ( z ) => ! z.event && z.speed > speed );
 		zone = i === -1 ? null : i;
 	}
 	const gap = zone === null ? 0 : Math.max( 0, data.zones[ zone ].speed - speed );

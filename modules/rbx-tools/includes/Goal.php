@@ -82,7 +82,7 @@ final class Goal {
 		$out .= '<noscript><p class="rbx-note">' . esc_html__( 'Turn on JavaScript to change the numbers; the example below is still accurate.', 'rbx-tools' ) . '</p></noscript>';
 		$out .= '<div class="rbx-calc__result"><dl class="rbx-calc__outs">'
 			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Time to your goal now', 'rbx-tools' ) . '</dt><dd data-rbx-out="now">' . esc_html( $x['now'] ) . '</dd></div>'
-			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Fastest with one new pet', 'rbx-tools' ) . '</dt><dd data-rbx-out="best">' . esc_html( $x['best'] ) . '</dd></div>'
+			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Fastest with one new pet, once you have the egg', 'rbx-tools' ) . '</dt><dd data-rbx-out="best">' . esc_html( $x['best'] ) . '</dd></div>'
 			. '</dl></div>';
 		$out .= '<h3>' . esc_html__( 'How much sooner each egg gets you there', 'rbx-tools' ) . '</h3>';
 		$out .= '<p class="rbx-advisor__empty" data-rbx-empty' . ( $x['rows'] ? ' hidden' : '' ) . '>' . esc_html( $x['empty'] ) . '</p>';

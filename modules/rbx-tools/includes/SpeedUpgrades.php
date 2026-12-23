@@ -115,7 +115,7 @@ final class SpeedUpgrades {
 	 * Twin of compute() in speed-upgrades.js.
 	 *
 	 * @param array<string, mixed> $data   data().
-	 * @param int                  $target Biome index, or -1 for the next biome above the Speed.
+	 * @param int                  $target Biome index, or -1 for the next permanent biome above the Speed.
 	 * @param float|null           $income Cash per second, or null.
 	 * @return array<string, mixed>
 	 */
@@ -128,7 +128,7 @@ final class SpeedUpgrades {
 			$zone = $target;
 		} else {
 			foreach ( $data['zones'] as $i => $z ) {
-				if ( $z['speed'] > $speed ) {
+				if ( empty( $z['event'] ) && $z['speed'] > $speed ) {
 					$zone = $i;
 					break;
 				}
@@ -407,7 +407,7 @@ final class SpeedUpgrades {
 	/** @return array<string, string> */
 	public static function strings(): array {
 		return array(
-			'next_biome'  => __( 'The next biome I cannot reach yet', 'rbx-tools' ),
+			'next_biome'  => __( 'The next permanent biome I cannot reach yet', 'rbx-tools' ),
 			/* translators: 1: biome name, 2: Speed it needs */
 			'zone_opt'    => __( '%1$s (%2$s Speed)', 'rbx-tools' ),
 			/* translators: 1: treadmill name, 2: Speed per step */
@@ -421,7 +421,7 @@ final class SpeedUpgrades {
 			'goal'        => __( '%1$s to reach %2$s (%3$s Speed to go).', 'rbx-tools' ),
 			/* translators: %1$s: biome name */
 			'reached'     => __( 'You already have the Speed for %1$s.', 'rbx-tools' ),
-			'all'         => __( 'You can reach every biome.', 'rbx-tools' ),
+			'all'         => __( 'You can reach every permanent biome.', 'rbx-tools' ),
 			/* translators: 1: item name, 2: price, 3: Speed per step with it, 4: "1,200 steps" */
 			'best'        => __( '%1$s for %2$s Cash: %3$s Speed per step, %4$s to your goal.', 'rbx-tools' ),
 			/* translators: 1: item name, 2: price, 3: Speed per step with it */

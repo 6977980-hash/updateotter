@@ -59,7 +59,8 @@ final class SpeedCalculator {
 		$rows = '';
 		foreach ( $data['zones'] as $i => $z ) {
 			$ok    = $z['speed'] <= $speed;
-			$rows .= '<tr data-rbx-zone="' . (int) $i . '"' . ( $ok ? ' class="is-reached"' : '' ) . '><th scope="row">' . esc_html( $z['name'] ) . '</th><td data-label="' . esc_attr__( 'Speed needed', 'rbx-tools' ) . '">' . esc_html( $fmt( $z['speed'] ) ) . '</td><td data-label="' . esc_attr__( 'Can you reach it?', 'rbx-tools' ) . '" data-rbx-reach>' . esc_html( $ok ? __( 'Yes', 'rbx-tools' ) : __( 'Not yet', 'rbx-tools' ) ) . '</td></tr>';
+			$reach = $ok ? ( $z['event'] ? __( 'Enough Speed, but the event may be closed', 'rbx-tools' ) : __( 'Yes', 'rbx-tools' ) ) : __( 'Not yet', 'rbx-tools' );
+			$rows .= '<tr data-rbx-zone="' . (int) $i . '"' . ( $ok ? ' class="is-reached"' : '' ) . '><th scope="row">' . esc_html( $z['name'] ) . '</th><td data-label="' . esc_attr__( 'Speed needed', 'rbx-tools' ) . '">' . esc_html( $fmt( $z['speed'] ) ) . '</td><td data-label="' . esc_attr__( 'Can you reach it?', 'rbx-tools' ) . '" data-rbx-reach>' . esc_html( $reach ) . '</td></tr>';
 		}
 
 		$config = array(
@@ -74,8 +75,8 @@ final class SpeedCalculator {
 		$out .= '<form class="rbx-calc__form" novalidate><div class="rbx-calc__field"><label for="' . esc_attr( $id ) . '-s">' . esc_html__( 'Your Speed', 'rbx-tools' ) . '</label><span class="rbx-calc__num"><input type="text" id="' . esc_attr( $id ) . '-s" value="' . esc_attr( Number::format( $speed, 'int', $loc ) ) . '" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="done" data-rbx-speed-input aria-describedby="' . esc_attr( $id ) . '-e"></span><p class="rbx-calc__err" id="' . esc_attr( $id ) . '-e" hidden></p></div></form>';
 		$out .= '<noscript><p class="rbx-note">' . esc_html__( 'Turn on JavaScript to change the Speed; the example below is still accurate.', 'rbx-tools' ) . '</p></noscript>';
 		$out .= '<div class="rbx-calc__result"><dl class="rbx-calc__outs">'
-			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Farthest biome you can reach', 'rbx-tools' ) . '</dt><dd data-rbx-out="far">' . esc_html( $r['far'] ) . '</dd></div>'
-			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Next biome', 'rbx-tools' ) . '</dt><dd data-rbx-out="next">' . esc_html( self::next_text( $r, $fmt ) ) . '</dd></div>'
+			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Farthest permanent biome you can reach', 'rbx-tools' ) . '</dt><dd data-rbx-out="far">' . esc_html( $r['far'] ) . '</dd></div>'
+			. '<div class="rbx-calc__out"><dt>' . esc_html__( 'Next permanent biome', 'rbx-tools' ) . '</dt><dd data-rbx-out="next">' . esc_html( self::next_text( $r, $fmt ) ) . '</dd></div>'
 			. '</dl></div>';
 		$out .= '<h3>' . esc_html__( 'Eggs with the biggest Speed reward you can reach', 'rbx-tools' ) . '</h3>';
 		$out .= '<div class="rbx-table-wrap"><table class="rbx-table"><thead><tr><th scope="col">' . esc_html__( 'Egg', 'rbx-tools' ) . '</th><th scope="col">' . esc_html__( 'Biome', 'rbx-tools' ) . '</th><th scope="col">' . esc_html__( 'Speed reward', 'rbx-tools' ) . '</th><th scope="col">' . esc_html__( 'Eggs to reach the next biome', 'rbx-tools' ) . '</th></tr></thead><tbody data-rbx-eggs>' . self::egg_rows( $r, $fmt ) . '</tbody></table></div>';
@@ -91,9 +92,11 @@ final class SpeedCalculator {
 
 	/**
 	 * Live biomes with a Speed requirement, in Speed order, and the live biome eggs with a Speed reward.
-	 * A limited biome with a Speed (an event zone such as Tundra) is in too, named "(event)" (UO2-09).
+	 * A limited biome with a Speed (an event zone such as Tundra) is in too, named "(event)" and
+	 * flagged `event`: it stays in the biome table, but it is never the farthest or the next biome,
+	 * because the event may be closed (F1, 2026-12-24).
 	 *
-	 * @return array{zones: array<int, array{name: string, speed: float}>, eggs: array<int, array{name: string, zone: int, reward: float}>}
+	 * @return array{zones: array<int, array{name: string, speed: float, event: bool}>, eggs: array<int, array{name: string, zone: int, reward: float}>}
 	 */
 	public static function data( Dataset $ds ): array {
 		$zones = array();
@@ -106,6 +109,7 @@ final class SpeedCalculator {
 					/* translators: %s: biome name */
 					'name'  => 'limited' === $b['status'] ? sprintf( __( '%s (event)', 'rbx-tools' ), (string) $b['name'] ) : (string) $b['name'],
 					'speed' => (float) $s,
+					'event' => 'limited' === $b['status'],
 				);
 			}
 		}
@@ -137,7 +141,7 @@ final class SpeedCalculator {
 		}
 		usort( $eggs, static fn( $a, $b ) => $b['reward'] <=> $a['reward'] ?: strcmp( $a['name'], $b['name'] ) );
 		return array(
-			'zones' => array_map( static fn( $z ) => array( 'name' => $z['name'], 'speed' => $z['speed'] ), $zones ),
+			'zones' => array_map( static fn( $z ) => array( 'name' => $z['name'], 'speed' => $z['speed'], 'event' => $z['event'] ), $zones ),
 			'eggs'  => $eggs,
 		);
 	}
@@ -145,13 +149,16 @@ final class SpeedCalculator {
 	/**
 	 * Twin of compute() in speed.js.
 	 *
-	 * @param array{zones: array<int, array{name: string, speed: float}>, eggs: array<int, array{name: string, zone: int, reward: float}>} $data Data.
+	 * @param array{zones: array<int, array{name: string, speed: float, event: bool}>, eggs: array<int, array{name: string, zone: int, reward: float}>} $data Data.
 	 * @return array{far: string, next: ?array{name: string, speed: float}, gap: float, eggs: array<int, array{name: string, zone: string, reward: float, need: ?int}>}
 	 */
 	public static function compute( array $data, float $speed ): array {
 		$far  = 0;
 		$next = null;
 		foreach ( $data['zones'] as $i => $z ) {
+			if ( ! empty( $z['event'] ) ) {
+				continue;
+			}
 			if ( $z['speed'] <= $speed ) {
 				$far = $i;
 			} elseif ( null === $next ) {
@@ -185,7 +192,7 @@ final class SpeedCalculator {
 	/** @param array<string, mixed> $r compute() result. */
 	private static function next_text( array $r, callable $fmt ): string {
 		if ( null === $r['next'] ) {
-			return __( 'You can reach every biome.', 'rbx-tools' );
+			return __( 'You can reach every permanent biome.', 'rbx-tools' );
 		}
 		/* translators: 1: biome name, 2: Speed it needs, 3: Speed still missing */
 		return sprintf( __( '%1$s needs %2$s Speed, %3$s more than you have.', 'rbx-tools' ), $r['next']['name'], $fmt( $r['next']['speed'] ), $fmt( $r['gap'] ) );
@@ -203,16 +210,17 @@ final class SpeedCalculator {
 	/** @return array<string, string> */
 	public static function strings(): array {
 		return array(
-			'all'       => __( 'You can reach every biome.', 'rbx-tools' ),
+			'all'       => __( 'You can reach every permanent biome.', 'rbx-tools' ),
 			/* translators: 1: biome name, 2: Speed it needs, 3: Speed still missing */
 			'next'      => __( '%1$s needs %2$s Speed, %3$s more than you have.', 'rbx-tools' ),
 			'yes'       => __( 'Yes', 'rbx-tools' ),
 			'no'        => __( 'Not yet', 'rbx-tools' ),
+			'event'     => __( 'Enough Speed, but the event may be closed', 'rbx-tools' ),
 			'biome'     => __( 'Biome', 'rbx-tools' ),
 			'reward'    => __( 'Speed reward', 'rbx-tools' ),
 			'need'      => __( 'Eggs to reach the next biome', 'rbx-tools' ),
 			/* translators: 1: biome name, 2: next-biome sentence */
-			'live'      => __( 'Farthest biome: %1$s. %2$s', 'rbx-tools' ),
+			'live'      => __( 'Farthest permanent biome: %1$s. %2$s', 'rbx-tools' ),
 			'empty'     => __( 'Enter a number.', 'rbx-tools' ),
 			'invalid'   => __( 'Use digits, like 1500 or 1.5K.', 'rbx-tools' ),
 			'negative'  => __( 'The number cannot be negative.', 'rbx-tools' ),
