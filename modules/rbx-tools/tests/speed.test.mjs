@@ -42,11 +42,13 @@ test( 'F1: an event biome is never the farthest or the next biome', () => {
 	}
 } );
 
-test( 'F1: the event row says the event may be closed, never a plain yes', () => {
-	const t = { yes: 'Yes', no: 'Not yet', event: 'Enough Speed, but the event may be closed' };
+test( 'F1: the event row has the same event text at every Speed', () => {
+	const t = { yes: 'Yes', no: 'Not yet', event: 'Event only' };
 	const [ , , alien, tundra ] = data.zones;
-	assert.equal( zoneReach( tundra, 299.99e9, t ), t.no );
-	assert.equal( zoneReach( tundra, 300e9, t ), t.event );
+	for ( const speed of [ 0, 10000, 299.99e9, 300e9, 400e9 ] ) {
+		assert.equal( zoneReach( tundra, speed, t ), t.event, String( speed ) );
+	}
+	assert.equal( zoneReach( alien, 149.99e9, t ), t.no );
 	assert.equal( zoneReach( alien, 150e9, t ), t.yes );
 } );
 

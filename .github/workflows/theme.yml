@@ -44,7 +44,7 @@ jobs:
       - name: Time to goal rules
         run: node --test modules/rbx-tools/tests/goal.test.mjs
       - name: Speed calculator rules
-        run: node --test modules/rbx-tools/tests/speed.test.mjs
+        run: node --test modules/rbx-tools/tests/speed.test.mjs && php modules/rbx-tools/tests/speed.test.php
       - name: Egg luck rules
         run: node --test modules/rbx-tools/tests/egg-luck.test.mjs && php modules/rbx-tools/tests/egg-luck.test.php
       - name: Treadmill and trail optimizer rules and PHP/JS twins
