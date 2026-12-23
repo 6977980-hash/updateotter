@@ -1015,7 +1015,7 @@ final class Sections {
 			) . '</p>';
 		} elseif ( ! $active ) {
 			/* translators: %s: game name */
-			$out .= '<p class="rbx-codes-status__head"><strong>' . esc_html__( 'No working codes right now', 'rbx-data' ) . '</strong></p><p>' . sprintf( esc_html__( 'There are no %s codes right now.', 'rbx-data' ), esc_html( $game->name() ) ) . '</p>';
+			$out .= '<p class="rbx-codes-status__head"><strong>' . esc_html__( 'No confirmed codes right now', 'rbx-data' ) . '</strong></p><p>' . sprintf( esc_html__( 'We have not confirmed any working %s codes.', 'rbx-data' ), esc_html( $game->name() ) ) . '</p>';
 		} else {
 			$out .= '<p class="rbx-codes-status__head"><strong>' . esc_html( sprintf( /* translators: %s: number */ _n( 'Working codes: %s', 'Working codes: %s', count( $active ), 'rbx-data' ), number_format_i18n( count( $active ) ) ) ) . '</strong>' . ( '' !== $last ? ' ' . esc_html__( 'We tested them on', 'rbx-data' ) . ' ' . Ui::date( $last ) . '.' : '' ) . '</p>';
 		}
@@ -1431,7 +1431,7 @@ final class Sections {
 			}
 			$slug = 'stage-' . sanitize_title( (string) $bio['slug'] );
 			/* translators: %s: event zone */
-			$out .= '<section class="rbx-stage" aria-labelledby="' . esc_attr( $slug ) . '"><h3 id="' . esc_attr( $slug ) . '">' . esc_html( sprintf( __( 'Event: %s', 'rbx-data' ), (string) $bio['name'] ) ) . '</h3><p>' . esc_html__( 'The strongest event pets while the event zone is open. They are limited, so they leave the game when the event ends.', 'rbx-data' ) . ( '' !== trim( (string) ( $bio['data']['guide_path'] ?? '' ) ) ? ' <a href="' . esc_url( home_url( (string) $bio['data']['guide_path'] ) ) . '">' . esc_html__( 'Read the event guide', 'rbx-data' ) . '</a>.' : '' ) . '</p><ol class="rbx-top">' . $li . '</ol></section>';
+			$out .= '<section class="rbx-stage" aria-labelledby="' . esc_attr( $slug ) . '"><h3 id="' . esc_attr( $slug ) . '">' . esc_html( sprintf( __( 'Event: %s', 'rbx-data' ), (string) $bio['name'] ) ) . '</h3><p>' . esc_html__( 'The strongest pets of this event zone. It is only open during its event, so its eggs may not be available now.', 'rbx-data' ) . ( '' !== trim( (string) ( $bio['data']['guide_path'] ?? '' ) ) ? ' <a href="' . esc_url( home_url( (string) $bio['data']['guide_path'] ) ) . '">' . esc_html__( 'Read the event guide', 'rbx-data' ) . '</a>.' : '' ) . '</p><ol class="rbx-top">' . $li . '</ol></section>';
 		}
 		return '' === $out ? '' : $out . '<p class="rbx-note">' . esc_html__( 'Best pet means the highest base income from the community wiki. Hatch times are from the wiki too; the 2x Growth Speed pass halves them.', 'rbx-data' ) . '</p>';
 	}

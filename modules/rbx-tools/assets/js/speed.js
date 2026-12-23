@@ -7,6 +7,10 @@ export function compute( data, speed, top ) {
 	let far = 0;
 	let next = null;
 	data.zones.forEach( ( z, i ) => {
+		// An event zone may be closed, so it is never the farthest or the next biome (F1).
+		if ( z.event ) {
+			return;
+		}
 		if ( z.speed <= speed ) {
 			far = i;
 		} else if ( next === null ) {
@@ -33,6 +37,14 @@ export function compute( data, speed, top ) {
 }
 
 const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.replace( '%' + ( i + 1 ) + '$s', a ), s );
+
+// Text of the "Can you reach it?" cell; an event zone never gets a plain "Yes".
+export function zoneReach( z, speed, t ) {
+	if ( z.speed > speed ) {
+		return t.no;
+	}
+	return z.event ? t.event : t.yes;
+}
 
 function cell( tag, text, label ) {
 	const c = document.createElement( tag );
@@ -105,9 +117,10 @@ function init( root ) {
 			} )
 		);
 		rows.forEach( ( tr ) => {
-			const ok = cfg.zones[ Number( tr.dataset.rbxZone ) ].speed <= p.value;
+			const z = cfg.zones[ Number( tr.dataset.rbxZone ) ];
+			const ok = z.speed <= p.value;
 			tr.classList.toggle( 'is-reached', ok );
-			tr.querySelector( '[data-rbx-reach]' ).textContent = ok ? t.yes : t.no;
+			tr.querySelector( '[data-rbx-reach]' ).textContent = zoneReach( z, p.value, t );
 		} );
 		if ( announce ) {
 			clearTimeout( timer );
