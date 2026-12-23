@@ -56,13 +56,6 @@ final class SpeedCalculator {
 		$r      = self::compute( $data, $speed );
 		$fmt    = static fn( float $v ): string => Number::format( $v, 'abbr', $loc, $ladder );
 
-		$rows = '';
-		foreach ( $data['zones'] as $i => $z ) {
-			$ok    = $z['speed'] <= $speed;
-			$reach = $ok ? ( $z['event'] ? __( 'Enough Speed, but the event may be closed', 'rbx-tools' ) : __( 'Yes', 'rbx-tools' ) ) : __( 'Not yet', 'rbx-tools' );
-			$rows .= '<tr data-rbx-zone="' . (int) $i . '"' . ( $ok ? ' class="is-reached"' : '' ) . '><th scope="row">' . esc_html( $z['name'] ) . '</th><td data-label="' . esc_attr__( 'Speed needed', 'rbx-tools' ) . '">' . esc_html( $fmt( $z['speed'] ) ) . '</td><td data-label="' . esc_attr__( 'Can you reach it?', 'rbx-tools' ) . '" data-rbx-reach>' . esc_html( $reach ) . '</td></tr>';
-		}
-
 		$config = array(
 			'locale' => $loc,
 			'ladder' => $ladder,
@@ -71,6 +64,14 @@ final class SpeedCalculator {
 			'top'    => self::TOP,
 			'i18n'   => self::strings(),
 		);
+
+		$rows = '';
+		foreach ( $data['zones'] as $i => $z ) {
+			$ok    = ! $z['event'] && $z['speed'] <= $speed;
+			$reach = self::zone_reach( $z, $speed, $config['i18n'] );
+			$rows .= '<tr data-rbx-zone="' . (int) $i . '"' . ( $ok ? ' class="is-reached"' : '' ) . '><th scope="row">' . esc_html( $z['name'] ) . '</th><td data-label="' . esc_attr__( 'Speed needed', 'rbx-tools' ) . '">' . esc_html( $fmt( $z['speed'] ) ) . '</td><td data-label="' . esc_attr__( 'Can you reach it?', 'rbx-tools' ) . '" data-rbx-reach>' . esc_html( $reach ) . '</td></tr>';
+		}
+
 		$out  = '<section class="rbx-calc rbx-speed" id="' . esc_attr( $id ) . '" aria-label="' . esc_attr__( 'Speed calculator', 'rbx-tools' ) . '" data-rbx-speed>';
 		$out .= '<form class="rbx-calc__form" novalidate><div class="rbx-calc__field"><label for="' . esc_attr( $id ) . '-s">' . esc_html__( 'Your Speed', 'rbx-tools' ) . '</label><span class="rbx-calc__num"><input type="text" id="' . esc_attr( $id ) . '-s" value="' . esc_attr( Number::format( $speed, 'int', $loc ) ) . '" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="24" enterkeyhint="done" data-rbx-speed-input aria-describedby="' . esc_attr( $id ) . '-e"></span><p class="rbx-calc__err" id="' . esc_attr( $id ) . '-e" hidden></p></div></form>';
 		$out .= '<noscript><p class="rbx-note">' . esc_html__( 'Turn on JavaScript to change the Speed; the example below is still accurate.', 'rbx-tools' ) . '</p></noscript>';
@@ -189,6 +190,20 @@ final class SpeedCalculator {
 		);
 	}
 
+	/**
+	 * Twin of zoneReach() in speed.js: the "Can you reach it?" text. An event zone gets the same
+	 * text at every Speed, because Speed alone does not open it.
+	 *
+	 * @param array{name: string, speed: float, event: bool} $z Zone.
+	 * @param array<string, string>                          $t strings().
+	 */
+	public static function zone_reach( array $z, float $speed, array $t ): string {
+		if ( ! empty( $z['event'] ) ) {
+			return $t['event'];
+		}
+		return $z['speed'] <= $speed ? $t['yes'] : $t['no'];
+	}
+
 	/** @param array<string, mixed> $r compute() result. */
 	private static function next_text( array $r, callable $fmt ): string {
 		if ( null === $r['next'] ) {
@@ -215,7 +230,7 @@ final class SpeedCalculator {
 			'next'      => __( '%1$s needs %2$s Speed, %3$s more than you have.', 'rbx-tools' ),
 			'yes'       => __( 'Yes', 'rbx-tools' ),
 			'no'        => __( 'Not yet', 'rbx-tools' ),
-			'event'     => __( 'Enough Speed, but the event may be closed', 'rbx-tools' ),
+			'event'     => __( 'Event only — availability may vary', 'rbx-tools' ),
 			'biome'     => __( 'Biome', 'rbx-tools' ),
 			'reward'    => __( 'Speed reward', 'rbx-tools' ),
 			'need'      => __( 'Eggs to reach the next biome', 'rbx-tools' ),

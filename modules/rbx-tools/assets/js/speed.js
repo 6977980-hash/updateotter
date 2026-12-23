@@ -38,12 +38,13 @@ export function compute( data, speed, top ) {
 
 const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.replace( '%' + ( i + 1 ) + '$s', a ), s );
 
-// Text of the "Can you reach it?" cell; an event zone never gets a plain "Yes".
+// Twin of SpeedCalculator::zone_reach(): the "Can you reach it?" text. An event zone gets the
+// same text at every Speed, because Speed alone does not open it.
 export function zoneReach( z, speed, t ) {
-	if ( z.speed > speed ) {
-		return t.no;
+	if ( z.event ) {
+		return t.event;
 	}
-	return z.event ? t.event : t.yes;
+	return z.speed <= speed ? t.yes : t.no;
 }
 
 function cell( tag, text, label ) {
@@ -118,7 +119,7 @@ function init( root ) {
 		);
 		rows.forEach( ( tr ) => {
 			const z = cfg.zones[ Number( tr.dataset.rbxZone ) ];
-			const ok = z.speed <= p.value;
+			const ok = ! z.event && z.speed <= p.value;
 			tr.classList.toggle( 'is-reached', ok );
 			tr.querySelector( '[data-rbx-reach]' ).textContent = zoneReach( z, p.value, t );
 		} );
