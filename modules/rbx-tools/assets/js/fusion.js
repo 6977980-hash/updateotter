@@ -2,7 +2,7 @@
 // with nothing ticked and this module recomputes as the player ticks. DOM nodes only.
 import { formatValue } from './format.js';
 
-export function compute( data, owned ) {
+export function compute( data, owned, partner = false ) {
 	const rows = data.recipes.map( ( rec, ri ) => {
 		const missing = [];
 		let times = Infinity;
@@ -18,6 +18,28 @@ export function compute( data, owned ) {
 			cost = cost === null || inc === null ? null : cost + inc * inp.qty;
 			slots += inp.qty;
 		}
+		let give = null;
+		let any = false;
+		if ( partner && rec.partner === 'one_each' ) {
+			// The player gives one ingredient (the weakest they own), the partner the other.
+			const can = rec.inputs.filter( ( i ) => ! missing.some( ( m ) => m.pet === i.pet ) );
+			any = can.length === 0;
+			let pick = null;
+			for ( const inp of any ? rec.inputs : can ) {
+				const inc = data.pets[ inp.pet ].income;
+				const c = inc === null ? null : inc * inp.qty;
+				if ( pick === null || ( pick.c !== null && ( c === null || c < pick.c ) ) ) {
+					pick = { inp, c };
+				}
+			}
+			give = pick.inp.pet;
+			cost = pick.c;
+			slots = pick.inp.qty - 1;
+			times = any ? 0 : 1;
+			if ( ! any ) {
+				missing.length = 0;
+			}
+		}
 		return {
 			recipe: ri,
 			ready: missing.length === 0,
@@ -26,14 +48,18 @@ export function compute( data, owned ) {
 			cost,
 			change: cost === null || rec.income === null ? null : rec.income - cost,
 			slots,
+			give,
+			any,
 		};
 	} );
 	rows.sort( ( a, b ) => {
 		if ( a.ready !== b.ready ) {
 			return a.ready ? -1 : 1;
 		}
-		if ( a.missing.length !== b.missing.length ) {
-			return a.missing.length - b.missing.length;
+		const ma = a.any ? 1 : a.missing.length;
+		const mb = b.any ? 1 : b.missing.length;
+		if ( ma !== mb ) {
+			return ma - mb;
 		}
 		if ( a.change !== b.change ) {
 			if ( a.change === null || b.change === null ) {
@@ -68,19 +94,22 @@ export function statusText( row, t, num ) {
 	if ( row.ready ) {
 		return row.times > 1 ? fill( t.ready_n, num( row.times ) ) : t.ready;
 	}
+	if ( row.any ) {
+		return t.need_any;
+	}
 	const n = row.missing.reduce( ( s, m ) => s + m.need, 0 );
 	return n === 1 ? t.need_1 : fill( t.need_n, num( n ) );
 }
 
 export function changeText( row, fmt, t, num ) {
-	const slots = row.slots === 1 ? t.slot_1 : fill( t.slot_n, num( row.slots ) );
+	const slots = row.slots < 1 ? t.slot_0 : row.slots === 1 ? t.slot_1 : fill( t.slot_n, num( row.slots ) );
 	if ( row.change === null ) {
 		return t.unknown + ' ' + slots;
 	}
 	if ( row.change >= 0 ) {
 		return fill( t.gain, fmt( row.change ) ) + ' ' + slots;
 	}
-	return fill( t.loss, fmt( -row.change ) ) + ' ' + slots + ' ' + fill( t.worth, fmt( -row.change ) );
+	return fill( t.loss, fmt( -row.change ) ) + ' ' + slots + ( row.slots < 1 ? '' : ' ' + fill( t.worth, fmt( -row.change ) ) );
 }
 
 function el( tag, text, cls ) {
@@ -113,6 +142,8 @@ function init( root ) {
 	const num = ( v ) => formatValue( v, 'int', cfg.locale );
 	const fmt = ( v ) => ( v === null ? '—' : formatValue( v, 'abbr', cfg.locale, cfg.ladder ) );
 	const inputs = [ ...root.querySelectorAll( '[data-rbx-pet]' ) ];
+	const partner = root.querySelector( '[data-rbx-partner]' );
+	const assume = root.querySelector( '[data-rbx-out="assume"]' );
 	const summary = root.querySelector( '[data-rbx-out="summary"]' );
 	const recBody = root.querySelector( '[data-rbx-recipes]' );
 	const missBody = root.querySelector( '[data-rbx-missing]' );
@@ -143,6 +174,7 @@ function init( root ) {
 				}
 			} );
 			window.localStorage.setItem( key, JSON.stringify( names ) );
+			window.localStorage.setItem( key + '-partner', partner && partner.checked ? '1' : '' );
 		} catch ( e ) {
 			// Storage blocked (private window): the planner still works, it just forgets.
 		}
@@ -150,15 +182,19 @@ function init( root ) {
 
 	const restore = () => {
 		let names = null;
+		let any = false;
 		try {
+			if ( partner ) {
+				partner.checked = window.localStorage.getItem( key + '-partner' ) === '1';
+				any = partner.checked;
+			}
 			names = JSON.parse( window.localStorage.getItem( key ) || 'null' );
 		} catch ( e ) {
 			names = null;
 		}
 		if ( ! names || typeof names !== 'object' ) {
-			return false;
+			return any;
 		}
-		let any = false;
 		for ( const inp of inputs ) {
 			const n = Number( names[ cfg.pets[ Number( inp.dataset.rbxPet ) ].name ] ) || 0;
 			if ( n > 0 ) {
@@ -175,7 +211,11 @@ function init( root ) {
 
 	const update = ( announce ) => {
 		const o = owned();
-		const r = compute( cfg, o );
+		const duo = !! ( partner && partner.checked );
+		const r = compute( cfg, o, duo );
+		if ( assume ) {
+			assume.textContent = duo ? t.assume_duo : t.assume_solo;
+		}
 		const sum = r.ready === 0 ? fill( t.none, num( r.total ) ) : fill( t.some, num( r.ready ), num( r.total ) );
 		summary.textContent = sum;
 		recBody.replaceChildren(
@@ -201,12 +241,16 @@ function init( root ) {
 					if ( inp.qty > 1 ) {
 						li.append( num( inp.qty ) + ' × ' );
 					}
-					li.append( nameNode( p.name, p.url ), ' ', el( 'span', miss.has( inp.pet ) ? t.missing : t.have, miss.has( inp.pet ) ? 'rbx-fusion__no' : 'rbx-fusion__yes' ) );
+					const bring = row.give !== null && ! row.any && o[ inp.pet ] < inp.qty;
+					li.append( nameNode( p.name, p.url ), ' ', el( 'span', miss.has( inp.pet ) ? t.missing : ( bring ? t.by_partner : t.have ), miss.has( inp.pet ) ? 'rbx-fusion__no' : 'rbx-fusion__yes' ) );
 					ul.append( li );
 				}
 				ins.append( ul );
 				if ( rec.station ) {
 					ins.append( el( 'span', rec.station, 'rbx-fusion__station' ) );
+				}
+				if ( duo ) {
+					ins.append( el( 'span', { one_each: t.split_one, all_each: t.split_all }[ rec.partner ] || t.split_no, 'rbx-fusion__station' ) );
 				}
 				if ( rec.also ) {
 					ins.append( el( 'span', fill( t.also, rec.also ), 'rbx-fusion__station' ) );
@@ -219,6 +263,7 @@ function init( root ) {
 				return tr;
 			} )
 		);
+		const either = new Set( r.rows.filter( ( row ) => row.any ).map( ( row ) => row.recipe ) );
 		const mrows = r.missing.map( ( m ) => {
 			const p = cfg.pets[ m.pet ];
 			const tr = el( 'tr' );
@@ -229,7 +274,7 @@ function init( root ) {
 			}
 			th.append( nameNode( p.name, p.url ) );
 			const cells = [
-				[ m.for.map( ( ri ) => cfg.recipes[ ri ].name ).join( ', ' ), t.for ],
+				[ m.for.map( ( ri ) => ( either.has( ri ) ? fill( t.either, cfg.recipes[ ri ].name ) : cfg.recipes[ ri ].name ) ).join( ', ' ), t.for ],
 				[ p.income === null ? '—' : fill( t.per_s, fmt( p.income ) ), t.income ],
 				[ p.how || '—', t.how ],
 			].map( ( [ text, label ] ) => {
@@ -259,6 +304,9 @@ function init( root ) {
 
 	for ( const inp of inputs ) {
 		inp.addEventListener( inp.type === 'checkbox' ? 'change' : 'input', () => update( true ) );
+	}
+	if ( partner ) {
+		partner.addEventListener( 'change', () => update( true ) );
 	}
 	const form = root.querySelector( 'form' );
 	form.addEventListener( 'submit', ( e ) => {

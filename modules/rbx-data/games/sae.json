@@ -178,7 +178,8 @@
         "success_prob": { "type": "prob", "label__en": "Success chance", "requires_mechanics": ["fusion_odds"], "display_format": "prob" },
         "cost": { "type": "decimal", "label__en": "Cost", "currency_field": "currency_id", "display_format": "abbr" },
         "currency_id": { "type": "ref", "target": "CUR", "label__en": "Currency" },
-        "station_text__en": { "type": "text", "label__en": "Where" }
+        "station_text__en": { "type": "text", "label__en": "Where" },
+        "partner_split": { "type": "enum", "enum": ["one_each", "all_each"], "label__en": "Pets each player gives", "internal": true }
       }
     },
     "RIT": {

@@ -1,5 +1,5 @@
 """Writes fusion-vectors.json: the real SAE fusion recipes from data/sae (live rows only), plus
-hand-made edge cases (qty 2, unknown income, three ingredients). Each case's `expect` is worked
+hand-made edge cases (qty 2, unknown income, three ingredients, partner mode). Each case's `expect` is worked
 out here, independently of both compute() twins, and both twins must match it in CI."""
 import csv, json, os
 
@@ -31,11 +31,11 @@ def real():
                 index[p['id']] = len(data['pets'])
                 data['pets'].append({'name': p['name'], 'income': float(p['base_income_per_s']) if p['base_income_per_s'] else None})
             inputs.append({'pet': index[p['id']], 'qty': int(i.get('qty', 1))})
-        data['recipes'].append({'name': out['name'], 'income': float(out['base_income_per_s']) if out['base_income_per_s'] else None, 'inputs': inputs})
+        data['recipes'].append({'name': out['name'], 'income': float(out['base_income_per_s']) if out['base_income_per_s'] else None, 'partner': f['partner_split'], 'inputs': inputs})
     return data
 
 
-def expect(data, owned):
+def expect(data, owned, partner=False):
     out = []
     for ri, r in enumerate(data['recipes']):
         miss, times, cost, slots = [], None, 0.0, -1
@@ -48,11 +48,24 @@ def expect(data, owned):
             inc = data['pets'][i['pet']]['income']
             cost = None if cost is None or inc is None else cost + inc * i['qty']
             slots += i['qty']
+        give, either = None, False
+        if partner and r.get('partner') == 'one_each':
+            # You give one ingredient, your partner the other: your weakest that you own, else the weakest.
+            lacking = {m['pet'] for m in miss}
+            pool = [i for i in r['inputs'] if i['pet'] not in lacking]
+            either = not pool
+            pool = pool or r['inputs']
+            unknown = [i for i in pool if data['pets'][i['pet']]['income'] is None]
+            mine = unknown[0] if unknown else min(pool, key=lambda i: data['pets'][i['pet']]['income'] * i['qty'])
+            give = mine['pet']
+            cost = None if unknown else data['pets'][give]['income'] * mine['qty']
+            slots, times = mine['qty'] - 1, 0 if either else 1
+            miss = miss if either else []
         ch = None if cost is None or r['income'] is None else r['income'] - cost
-        out.append({'recipe': ri, 'ready': not miss, 'times': times or 0, 'missing': miss, 'cost': cost, 'change': ch, 'slots': slots})
+        out.append({'recipe': ri, 'ready': not miss, 'times': times or 0, 'missing': miss, 'cost': cost, 'change': ch, 'slots': slots, 'give': give, 'any': either})
 
     def key(r):
-        return (0 if r['ready'] else 1, len(r['missing']), 1 if r['change'] is None else 0, -(r['change'] or 0), r['recipe'])
+        return (0 if r['ready'] else 1, 1 if r['any'] else len(r['missing']), 1 if r['change'] is None else 0, -(r['change'] or 0), r['recipe'])
     out.sort(key=key)
     need = {}
     for r in out:
@@ -79,8 +92,19 @@ edge = {
 }
 for owned in ([0, 0, 0, 0], [1, 0, 0, 0], [2, 1, 1, 1], [5, 0, 1, 1], [3, 3, 0, 0]):
     cases.append({'name': 'edge ' + ''.join(map(str, owned)), 'data': edge, 'owned': owned})
+# Partner mode: the same players with a partner, plus one_each recipes with unequal and unknown incomes.
+duo = {'pets': edge['pets'], 'recipes': [
+    {'name': 'AC', 'income': 90.0, 'partner': 'one_each', 'inputs': [{'pet': 0, 'qty': 1}, {'pet': 2, 'qty': 1}]},
+    {'name': 'BD', 'income': 30.0, 'partner': 'one_each', 'inputs': [{'pet': 1, 'qty': 1}, {'pet': 3, 'qty': 1}]},
+    {'name': 'CD', 'income': 80.0, 'partner': 'all_each', 'inputs': [{'pet': 2, 'qty': 1}, {'pet': 3, 'qty': 1}]},
+    {'name': 'AD', 'income': 80.0, 'partner': '', 'inputs': [{'pet': 0, 'qty': 1}, {'pet': 3, 'qty': 1}]},
+]}
+for owned in ([0] * n, [1] * n, [1 if i % 2 == 0 else 0 for i in range(n)]):
+    cases.append({'name': 'real partner ' + ''.join(map(str, owned)), 'data': r, 'owned': owned, 'partner': True})
+for owned in ([0, 0, 0, 0], [1, 0, 0, 0], [1, 1, 1, 1], [0, 0, 1, 1], [0, 1, 0, 0]):
+    cases.append({'name': 'duo partner ' + ''.join(map(str, owned)), 'data': duo, 'owned': owned, 'partner': True})
 for c in cases:
-    c['expect'] = expect(c['data'], c['owned'])
+    c['expect'] = expect(c['data'], c['owned'], c.get('partner', False))
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fusion-vectors.json'), 'w', encoding='utf-8') as f:
     json.dump(cases, f, indent=1)
     f.write('\n')
