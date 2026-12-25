@@ -6,6 +6,8 @@
  * shows up, how much a swap adds over the player's weakest pet (and to their total income), and
  * what the next biome would add. Everything comes from the dataset: biome `unlock_speed_required`,
  * egg `spawn_chance_prob`, `hatch_time_s`, the egg's drop pet and its `base_income_per_s`.
+ * An egg with a `spawn_event` (Tidal Surge) is not there on a normal trip: it stays in the table
+ * and can be the jackpot, but it is never the egg to hunt (F3-B).
  * The server renders the example; advisor.js recomputes as the player types (twin of compute()).
  *
  * @package RBX\Tools
@@ -188,6 +190,7 @@ final class Advisor {
 				'income' => (float) $income,
 				'chance' => is_numeric( $chance ) && (float) $chance > 0 ? (float) $chance : null,
 				'hatch'  => is_numeric( $hatch ) && (float) $hatch > 0 ? (float) $hatch : null,
+				'event'  => (string) ( $e['data']['spawn_event'] ?? '' ),
 			);
 		}
 		// Best first: income, then the egg that spawns more often, then name (stable on both sides).
@@ -246,7 +249,7 @@ final class Advisor {
 		$beats   = 0;
 		foreach ( $data['eggs'] as $e ) {
 			$reach  = $zones[ $e['zone'] ]['speed'] <= $speed;
-			$common = null !== $e['chance'] && $e['chance'] >= self::COMMON;
+			$common = null !== $e['chance'] && $e['chance'] >= self::COMMON && '' === $e['event'];
 			if ( ! $reach ) {
 				if ( null === $nhunt && $common && $e['zone'] === $next ) {
 					$nhunt = $e;
@@ -312,6 +315,7 @@ final class Advisor {
 			'zone'   => $zones[ $e['zone'] ]['name'],
 			'income' => $e['income'],
 			'chance' => $e['chance'],
+			'event'  => $e['event'],
 			'hatch'  => null === $e['hatch'] ? null : ( $pass ? $e['hatch'] / 2 : $e['hatch'] ),
 			'gain'   => null === $weakest ? null : $e['income'] - $weakest,
 			'times'  => null !== $weakest && $weakest > 0 ? $e['income'] / $weakest : null,
@@ -335,6 +339,11 @@ final class Advisor {
 			return $t['odds_unknown'];
 		}
 		return $p >= Number::PCT_ODDS ? self::fill( $t['odds_pct'], self::chance_pct( $p ) ) : self::fill( $t['odds'], self::one_in( $p ) );
+	}
+
+	/** Adds the biome event an egg needs to a chance, "1 in 20, only during a Tidal Surge". Twin of eventOdds() in advisor.js. */
+	public static function event_odds( string $odds, string $event, array $t ): string {
+		return '' === $event ? $odds : self::fill( $t['odds_event'], $odds, $event );
 	}
 
 	/** "1 in N" for the table, or "73%" from Number::PCT_ODDS up (N1). Twin of chanceCell() in advisor.js. */
@@ -373,7 +382,7 @@ final class Advisor {
 			return $t['no_jackpot'];
 		}
 		$j = $r['jackpot'];
-		return null === $j['chance'] ? self::fill( $t['jackpot_unknown'], $j['egg'], $j['zone'], $fmt( $j['income'] ) ) : self::fill( $t['jackpot'], $j['egg'], $j['zone'], $fmt( $j['income'] ), self::odds( $j['chance'], $t ) );
+		return null === $j['chance'] ? self::fill( $t['jackpot_unknown'], $j['egg'], $j['zone'], $fmt( $j['income'] ) ) : self::fill( $t['jackpot'], $j['egg'], $j['zone'], $fmt( $j['income'] ), self::event_odds( self::odds( $j['chance'], $t ), $j['event'], $t ) );
 	}
 
 	/** @param array<string, mixed> $r compute() result. */
@@ -426,7 +435,7 @@ final class Advisor {
 			$out .= '<tr><th scope="row" class="rbx-cell-name">' . esc_html( $e['egg'] ) . '<span class="rbx-advisor__pet">' . esc_html( $t['hatches'] ) . ' ' . $pet . ( '' !== $e['rarity'] ? ' · ' . esc_html( $e['rarity'] ) : '' ) . '</span></th>'
 				. '<td data-label="' . esc_attr( $t['col_biome'] ) . '">' . esc_html( $e['zone'] ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_income'] ) . '">' . esc_html( self::fill( $t['per_s'], $fmt( $e['income'] ) ) ) . '</td>'
-				. '<td data-label="' . esc_attr( $t['col_odds'] ) . '">' . esc_html( null === $e['chance'] ? $t['unknown'] : self::chance_cell( $e['chance'], $t ) ) . '</td>'
+				. '<td data-label="' . esc_attr( $t['col_odds'] ) . '">' . esc_html( null === $e['chance'] ? $t['unknown'] : self::event_odds( self::chance_cell( $e['chance'], $t ), $e['event'], $t ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_hatch'] ) . '">' . esc_html( null === $e['hatch'] ? $t['unknown'] : Number::format( $e['hatch'], 'duration', $loc ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_more'] ) . '">' . $more . '</td></tr>';
 		}
@@ -450,6 +459,8 @@ final class Advisor {
 			'one_in'          => __( '1 in %s', 'rbx-tools' ),
 			/* translators: %s: a percent, as in "about 73% of eggs" */
 			'odds_pct'        => __( 'about %s of eggs', 'rbx-tools' ),
+			/* translators: 1: how often an egg spawns, like "1 in 20", 2: a biome event, like "Tidal Surge" */
+			'odds_event'      => __( '%1$s, only during a %2$s', 'rbx-tools' ),
 			'odds_unknown'    => __( 'spawn chance not known', 'rbx-tools' ),
 			'gain_ask'        => __( 'Type your weakest pet’s income to see how much the egg to hunt adds.', 'rbx-tools' ),
 			'gain_none'       => __( 'The egg to hunt does not beat your weakest pet.', 'rbx-tools' ),

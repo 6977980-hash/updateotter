@@ -6,6 +6,9 @@ import { formatValue, PCT_ODDS } from './format.js';
 // One placeholder may be written %s (translator convention); it is the first argument.
 const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.split( '%' + ( i + 1 ) + '$s' ).join( a ), args.length === 1 ? s.split( '%s' ).join( args[ 0 ] ) : s );
 
+// Adds the biome event an egg needs to a chance. Twin of Advisor::event_odds().
+const eventOdds = ( odds, event, t ) => ( event ? fill( t.odds_event, odds, event ) : odds );
+
 // Seconds to earn `need` at `income`, when income becomes `next` after `wait` seconds.
 export function after( need, income, wait, next ) {
 	if ( need <= 0 ) {
@@ -41,13 +44,14 @@ export function compute( data, cash, goal, income, speed, weakest, pass, top, co
 			zone: data.zones[ e.zone ].name,
 			income: e.income,
 			chance: e.chance,
+			event: e.event || '',
 			hatch: e.hatch === null ? null : hatch,
 			time,
 			saved: now === null ? null : now - time,
 		} );
 	}
 	rows.sort( ( a, b ) => ( a.time - b.time ) || ( ( b.chance ?? 0 ) - ( a.chance ?? 0 ) ) || ( a.egg < b.egg ? -1 : ( a.egg > b.egg ? 1 : 0 ) ) );
-	const best = rows.find( ( r ) => r.chance !== null && r.chance >= common && ( now === null || r.time < now ) ) || null;
+	const best = rows.find( ( r ) => r.chance !== null && r.chance >= common && ! r.event && ( now === null || r.time < now ) ) || null;
 	rows = rows.slice( 0, top );
 	return { need, now, best, rows };
 }
@@ -97,7 +101,7 @@ export function texts( r, t, locale, ladder ) {
 		url: e.url,
 		zone: e.zone,
 		income: fill( t.per_s, fmt( e.income ) ),
-		odds: e.chance === null ? t.unknown : e.chance >= PCT_ODDS ? formatValue( e.chance, 'prob', locale ) : fill( t.one_in, formatValue( Math.max( 1, Math.floor( 1 / e.chance + 0.5 ) ), 'int', locale ) ),
+		odds: e.chance === null ? t.unknown : eventOdds( e.chance >= PCT_ODDS ? formatValue( e.chance, 'prob', locale ) : fill( t.one_in, formatValue( Math.max( 1, Math.floor( 1 / e.chance + 0.5 ) ), 'int', locale ) ), e.event, t ),
 		hatch: e.hatch === null ? t.unknown : sp( e.hatch ),
 		time: sp( e.time ),
 		saved: e.saved === null ? '—' : ( e.saved >= 0.5 ? sp( e.saved ) : t.not_sooner ),

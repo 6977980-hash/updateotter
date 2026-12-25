@@ -484,9 +484,15 @@ final class Item {
 				$bits[] = sprintf( esc_html__( 'The %1$s spawns in %2$s', 'rbx-data' ), $name, $where );
 			}
 		}
+		$event = (string) ( $egg['data']['spawn_event'] ?? '' );
+		if ( '' !== $event ) {
+			/* translators: %s: a biome event, like "Tidal Surge" */
+			$bits[] = sprintf( esc_html__( 'It only spawns during a %s, when the biome changes and has its own eggs', 'rbx-data' ), esc_html( $event ) );
+		}
 		$ch = $ds->field_state( $egg, 'spawn_chance_prob' );
 		if ( in_array( $ch['state'], array( 'verified', 'community' ), true ) && is_numeric( $ch['value'] ) ) {
-			$bits[] = esc_html__( 'Spawn chance', 'rbx-data' ) . ': ' . Ui::number( $ds, $ch['value'] + 0, 'prob' );
+			/* translators: %s: a biome event, like "Tidal Surge" */
+			$bits[] = ( '' === $event ? esc_html__( 'Spawn chance', 'rbx-data' ) : sprintf( esc_html__( 'Spawn chance during a %s', 'rbx-data' ), esc_html( $event ) ) ) . ': ' . Ui::number( $ds, $ch['value'] + 0, 'prob' );
 		}
 		$ht = $ds->field_state( $egg, 'hatch_time_s' );
 		if ( in_array( $ht['state'], array( 'verified', 'community' ), true ) && is_numeric( $ht['value'] ) && $ht['value'] > 0 ) {

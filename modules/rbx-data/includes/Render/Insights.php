@@ -1038,7 +1038,8 @@ final class Insights {
 	 * Hunt value (our own number, not on the wiki): base income × the spawn chance of the pet's
 	 * biome egg, so the expected Cash per second of one random egg spawn there. It is not a
 	 * per-trip figure: travel, failed runs and hatch time are not in it (F3-A). Only for biome-spawn eggs that
-	 * hatch this one pet and have a known spawn chance; null otherwise.
+	 * hatch this one pet and have a known spawn chance, and not for eggs of a biome event (`spawn_event`,
+	 * F3-B): their chance is a share of the event's own eggs, not of a normal trip. Null otherwise.
 	 *
 	 * @return array{value: float, chance: float, income: float, egg: array<string, mixed>, biome: array<string, mixed>|null}|null
 	 */
@@ -1066,7 +1067,7 @@ final class Insights {
 				continue;
 			}
 			$p = $egg['data']['spawn_chance_prob'] ?? null;
-			if ( ! is_numeric( $p ) || (float) $p <= 0 ) {
+			if ( ! is_numeric( $p ) || (float) $p <= 0 || '' !== (string) ( $egg['data']['spawn_event'] ?? '' ) ) {
 				continue;
 			}
 			$bio = null;
