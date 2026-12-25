@@ -155,7 +155,7 @@ final class Insights {
 				esc_html__( 'It hatches from the %s', 'rbx-data' ),
 				Ui::link( $egg )
 			);
-			if ( $where ) {
+			if ( $where && self::egg_spawns( $egg ) ) {
 				/* translators: %s: biome list */
 				$line .= sprintf( esc_html__( ', found in %s', 'rbx-data' ), implode( ', ', $where ) );
 			}
@@ -405,7 +405,7 @@ final class Insights {
 			$best_id = (string) array_key_first( $hunts );
 			$line    = sprintf(
 				/* translators: 1: "1 in N", 2: zone, 3: hunt value per second, 4: pet */
-				esc_html__( 'Hunt value: its egg is about %1$s of the eggs in %2$s, so on average each egg you steal there is worth %3$s of income (%4$s income × spawn chance).', 'rbx-data' ),
+				esc_html__( 'Hunt value: its egg is about %1$s of the eggs in %2$s, and %4$s income × that chance is %3$s. It compares eggs of the same zone; travel, failed runs and hatch time are not in it.', 'rbx-data' ),
 				esc_html( self::one_in( $mine_hunt['chance'] ) ),
 				esc_html( (string) $bio['name'] ),
 				self::hunt_text( $ds, $mine_hunt['value'] ),
@@ -413,7 +413,7 @@ final class Insights {
 			);
 			$line .= ' ' . ( $best_id === (string) $rec['id']
 				/* translators: %s: count */
-				? sprintf( esc_html__( 'That is the best hunt value of the %s eggs in this zone, so it is the egg worth hunting every trip.', 'rbx-data' ), esc_html( number_format_i18n( count( $hunts ) ) ) )
+				? sprintf( esc_html__( 'That is the best hunt value of the %s eggs in this zone.', 'rbx-data' ), esc_html( number_format_i18n( count( $hunts ) ) ) )
 				/* translators: 1: rank such as "the 3rd highest", 2: count, 3: pet link */
 				: sprintf( esc_html__( 'That is %1$s hunt value of the %2$s eggs in this zone; %3$s has the best.', 'rbx-data' ), esc_html( self::rank( self::place( $hunts, (string) $rec['id'], 'value' ), count( $hunts ), __( 'highest', 'rbx-data' ), __( 'lowest', 'rbx-data' ) ) ), esc_html( number_format_i18n( count( $hunts ) ) ), Ui::link( $hunts[ $best_id ]['record'] ) ) );
 			$facts[] = $line;
@@ -434,6 +434,11 @@ final class Insights {
 		$table = '<div class="rbx-table-wrap"><table class="rbx-table"><caption>' . esc_html( $cap ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Pet', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Cash per second', 'rbx-data' ) . '</th><th scope="col">' . esc_html__( 'Hatch time', 'rbx-data' ) . '</th>' . ( $show_hunt ? '<th scope="col">' . esc_html__( 'Hunt value', 'rbx-data' ) . '</th>' : '' ) . '<th scope="col">' . esc_html( sprintf( /* translators: %s: pet */ __( 'Compared with %s', 'rbx-data' ), $name ) ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>';
 		/* translators: %s: pet */
 		return '<section class="rbx-zone">' . Ui::h2( sprintf( __( 'Is the %s worth it?', 'rbx-data' ), $name ), 'worth-it' ) . '<ul>' . $li . '</ul>' . $table . self::source_note() . '</section>';
+	}
+
+	/** Whether an egg can be found in its biome. A lab, shop or fusion egg is made or bought, it does not spawn (F1-A). */
+	public static function egg_spawns( array $egg ): bool {
+		return in_array( (string) ( $egg['data']['obtain_method'] ?? '' ), array( 'biome_spawn', 'event' ), true );
 	}
 
 	/**
@@ -1031,8 +1036,8 @@ final class Insights {
 
 	/**
 	 * Hunt value (our own number, not on the wiki): base income × the spawn chance of the pet's
-	 * biome egg, so the Cash per second one egg stolen from that nest adds on average. Eggs are
-	 * stolen, not bought, so this is the "return per trip" of a pet. Only for biome-spawn eggs that
+	 * biome egg, so the expected Cash per second of one random egg spawn there. It is not a
+	 * per-trip figure: travel, failed runs and hatch time are not in it (F3-A). Only for biome-spawn eggs that
 	 * hatch this one pet and have a known spawn chance; null otherwise.
 	 *
 	 * @return array{value: float, chance: float, income: float, egg: array<string, mixed>, biome: array<string, mixed>|null}|null

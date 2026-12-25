@@ -473,7 +473,7 @@ final class Item {
 			}
 		}
 		$name = esc_html( (string) $egg['name'] );
-		if ( $bio ) {
+		if ( $bio && Insights::egg_spawns( $egg ) ) {
 			$where = implode( ', ', array_map( static fn( $b ) => Ui::link( $b ), $bio ) );
 			$sp    = 1 === count( $bio ) ? $ds->field_state( $bio[0], 'unlock_speed_required' ) : array( 'state' => 'unknown' );
 			if ( in_array( $sp['state'], array( 'verified', 'community' ), true ) && is_numeric( $sp['value'] ) && $sp['value'] > 0 ) {

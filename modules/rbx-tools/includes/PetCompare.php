@@ -150,8 +150,13 @@ final class PetCompare {
 					}
 					break;
 				}
-				if ( $t['how_other'] === $how && $ds->children( 'FUS', 'output_pet_id', (string) $pid ) ) {
+				// F1-A: a pet made by fusion says so, also when the fusion gives its egg first.
+				if ( $ds->children( 'FUS', 'output_pet_id', (string) $pid ) ) {
 					$how = $t['how_src_fusion'];
+					foreach ( $ds->children( 'DRP', 'pet_id', (string) $pid ) as $d ) {
+						$e = $ds->get( (string) ( $d['data']['egg_id'] ?? '' ) );
+						$h = $e && is_numeric( $e['data']['hatch_time_s'] ?? null ) && (float) $e['data']['hatch_time_s'] > 0 ? (float) $e['data']['hatch_time_s'] : $h;
+					}
 				}
 			}
 			$hunt = Insights::hunt( $ds, (string) $pid );
@@ -329,7 +334,7 @@ final class PetCompare {
 			'row_speed'    => __( 'Speed needed', 'rbx-tools' ),
 			'row_chance'   => __( 'How often its egg spawns', 'rbx-tools' ),
 			'row_hatch'    => __( 'Hatch time', 'rbx-tools' ),
-			'row_hunt'     => __( 'Hunt value', 'rbx-tools' ),
+			'row_hunt'     => __( 'Hunt value (income × spawn chance)', 'rbx-tools' ),
 			'best'         => __( 'best', 'rbx-tools' ),
 			'limited'      => __( 'Limited', 'rbx-tools' ),
 			'open'         => __( 'Open from the start', 'rbx-tools' ),
@@ -366,7 +371,7 @@ final class PetCompare {
 			/* translators: 1: stronger pet, 2: ratio, 3: weaker pet */
 			'times_only'   => __( '%1$s earns about %2$s times as much as %3$s.', 'rbx-tools' ),
 			/* translators: %s: pet */
-			'best_hunt'    => __( 'Best hunt value: %s. Its egg is worth the most per trip on average.', 'rbx-tools' ),
+			'best_hunt'    => __( 'Best income for its spawn chance: %s. Travel, failed runs and hatch time are not counted.', 'rbx-tools' ),
 			/* translators: 1: pet, 2: Speed */
 			'easiest'      => __( 'Easiest to reach: %1$s (Speed needed: %2$s).', 'rbx-tools' ),
 			'unknown_pet'  => __( 'Pick a pet from the list.', 'rbx-tools' ),

@@ -85,6 +85,15 @@ for game_dir in sorted(glob.glob(os.path.join(ROOT, 'data', '*', ''))):
             host = re.sub(r'^www\.', '', re.sub(r'^https?://', '', r[k].strip()).split('/')[0].lower())
             if host not in official and not any(host == s or host.endswith('.' + s) for s in PRV_SITES):
                 errors.append(f'data/{game}/provenance.csv row {n}: source {host} is not the wiki, Roblox or an official channel')
+    # An egg that only a fusion makes must not say it spawns in a biome (F1-A, 2026-12-25).
+    t = {k: [dict(zip(h, r)) for r in rs if len(r) == len(h)] for k in ('pet_sources', 'egg_drops', 'eggs')
+         for h, rs in [tables.get(os.path.join('data', game, k + '.csv'), ([], []))]}
+    fused = {r['pet_id'] for r in t['pet_sources'] if r.get('source_kind') == 'fusion' and r.get('status') == 'live'}
+    egg_by_id = {r['id']: r for r in t['eggs']}
+    for r in t['egg_drops']:
+        e = egg_by_id.get(r.get('egg_id'), {})
+        if r.get('pet_id') in fused and e.get('obtain_method') == 'biome_spawn' and not e.get('spawn_chance_prob'):
+            errors.append(f'data/{game}/eggs.csv: {e["id"]} says it spawns, but its pet comes from fusion and it has no spawn chance')
     ap = os.path.join(game_dir, 'approvals.json')
     if os.path.exists(ap):
         try:

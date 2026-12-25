@@ -21,6 +21,7 @@ use RBX\Data\Content\Lang;
 use RBX\Data\Data\Dataset;
 use RBX\Data\Format\Number;
 use RBX\Data\Render\Breadcrumbs;
+use RBX\Data\Render\Insights;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -88,7 +89,7 @@ final class FusionPlanner {
 		$out .= '<div class="rbx-table-wrap"><table class="rbx-table rbx-fusion__table"><thead><tr><th scope="col">' . esc_html( $t['result'] ) . '</th><th scope="col">' . esc_html( $t['ingredients'] ) . '</th><th scope="col">' . esc_html( $t['status'] ) . '</th><th scope="col">' . esc_html( $t['change'] ) . '</th></tr></thead><tbody data-rbx-recipes>' . self::recipe_rows( $data, $r, $fmt, $t ) . '</tbody></table></div>';
 		$out .= '<h3>' . esc_html__( 'Pets you still need', 'rbx-tools' ) . '</h3>';
 		$out .= '<div class="rbx-table-wrap"><table class="rbx-table"><thead><tr><th scope="col">' . esc_html( $t['pet'] ) . '</th><th scope="col">' . esc_html( $t['for'] ) . '</th><th scope="col">' . esc_html( $t['income'] ) . '</th><th scope="col">' . esc_html( $t['how'] ) . '</th></tr></thead><tbody data-rbx-missing>' . self::missing_rows( $data, $r, $fmt, $t ) . '</tbody></table></div>';
-		$out .= '<p class="rbx-calc__meta">' . esc_html__( 'Recipes and base incomes come from the community wiki. We have not tested every fusion in the game ourselves. Base income only: mutations and weight are left out.', 'rbx-tools' ) . '</p>';
+		$out .= '<p class="rbx-calc__meta">' . esc_html__( 'Recipes and base incomes come from the community wiki. We have not tested every fusion in the game ourselves. Base income only: mutations and weight are left out. The income change counts the result after it has hatched, and assumes you use up all the ingredients yourself and get one result.', 'rbx-tools' ) . '</p>';
 		$out .= '<p class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-rbx-live></p>';
 		$out .= '<script type="application/json" class="rbx-fusion-config">' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script></section>';
 		wp_enqueue_script_module( 'rbx-fusion' );
@@ -253,6 +254,13 @@ final class FusionPlanner {
 		foreach ( $ds->children( 'SRC', 'pet_id', (string) $pet['id'] ) as $s ) {
 			$ref = $ds->get( (string) ( $s['data']['source_ref_id'] ?? '' ) );
 			if ( $ref && 'EGG' === $ref['entity'] ) {
+				// F1-A: an egg that only a fusion makes does not spawn, so it is no way around the fusion.
+				if ( ! Insights::egg_spawns( $ref ) ) {
+					if ( $fusion ) {
+						$parts[] = (string) $ref['name'];
+					}
+					continue;
+				}
 				$bio  = null;
 				$bids = $ref['data']['biome_ids'] ?? array();
 				foreach ( is_array( $bids ) ? $bids : explode( '|', (string) $bids ) as $bid ) {
