@@ -133,7 +133,7 @@ final class MoneySpots {
 			$out .= '<th scope="col">' . esc_html( $label ) . '</th>';
 		}
 		$out .= '</tr></thead><tbody data-rbx-rows>' . self::rows_html( $x['rows'], $t ) . '</tbody></table></div>';
-		$out .= '<p class="rbx-calc__meta">' . esc_html__( 'Spots, fish, weights, baits and conditions come from the community wiki, and we have not tested them in the game ourselves. Sell values are worked out by us with our calculator formula at each fish\'s average weight, with no mutation. "Everyday catch" is the average value of the Trash, Common, Uncommon and Unusual fish at the spot that need no special bait, the fish you land most often. We do not know the game\'s exact catch chances, so this ranks spots; it does not promise C$ per hour.', 'rbx-tools' ) . '</p>';
+		$out .= '<p class="rbx-calc__meta">' . esc_html__( 'Spots, fish, weights, baits and conditions come from the community wiki, and we have not tested them in the game ourselves. Sell values are worked out by us with our calculator formula at each fish\'s average weight, with no mutation. "Everyday catch" is the simple average value of the Trash, Common, Uncommon and Unusual fish at the spot that need no special bait. Every fish counts the same: it is not weighted by how often each one bites, because we do not have those chances. Fish with no known value are left out, so only a few spots have enough values to rank, and a fish whose weight is not known counts as one you can catch. This ranks spots; it does not promise C$ per hour.', 'rbx-tools' ) . '</p>';
 		$out .= '<p class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-rbx-live></p>';
 		$config = array(
 			'locale' => $loc,
@@ -426,7 +426,7 @@ final class MoneySpots {
 	public static function strings(): array {
 		return array(
 			/* translators: 1: spot, 2: average value in C$ */
-			'steady'        => __( '%1$s: your everyday catch there sells for about %2$s C$ a fish.', 'rbx-tools' ),
+			'steady'        => __( '%1$s: the common fish there with a known value average about %2$s C$ each.', 'rbx-tools' ),
 			'no_steady'     => __( 'No spot has enough everyday fish with a value for these picks.', 'rbx-tools' ),
 			/* translators: 1: spot, 2: fish, 3: value in C$ */
 			'top'           => __( '%1$s: %2$s, about %3$s C$ at its average weight.', 'rbx-tools' ),
@@ -449,7 +449,7 @@ final class MoneySpots {
 			'none'          => __( 'No fish bite anywhere with these picks. Try "Any" for one of them.', 'rbx-tools' ),
 			'few'           => __( 'Too few to say', 'rbx-tools' ),
 			'tba'           => __( 'TBA', 'rbx-tools' ),
-			'col_steady'    => __( 'Everyday catch (average)', 'rbx-tools' ),
+			'col_steady'    => __( 'Everyday catch (simple average)', 'rbx-tools' ),
 			'col_top'       => __( 'Best catch', 'rbx-tools' ),
 			'col_n'         => __( 'Fish you can catch', 'rbx-tools' ),
 			'col_blocked'   => __( 'Too heavy for your rod', 'rbx-tools' ),
