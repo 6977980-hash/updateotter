@@ -2,7 +2,7 @@
 // with nothing ticked and this module recomputes as the player ticks. DOM nodes only.
 import { formatValue } from './format.js';
 
-export function compute( data, owned, partner = false ) {
+export function compute( data, owned ) {
 	const rows = data.recipes.map( ( rec, ri ) => {
 		const missing = [];
 		let times = Infinity;
@@ -20,7 +20,9 @@ export function compute( data, owned, partner = false ) {
 		}
 		let give = null;
 		let any = false;
-		if ( partner && rec.partner === 'one_each' ) {
+		let both = null;
+		if ( rec.partner === 'one_each' ) {
+			both = { change: cost === null || rec.income === null ? null : rec.income - cost, slots };
 			// The player gives one ingredient (the weakest they own), the partner the other.
 			const can = rec.inputs.filter( ( i ) => ! missing.some( ( m ) => m.pet === i.pet ) );
 			any = can.length === 0;
@@ -50,6 +52,7 @@ export function compute( data, owned, partner = false ) {
 			slots,
 			give,
 			any,
+			both,
 		};
 	} );
 	rows.sort( ( a, b ) => {
@@ -112,6 +115,14 @@ export function changeText( row, fmt, t, num ) {
 	return fill( t.loss, fmt( -row.change ) ) + ' ' + slots + ( row.slots < 1 ? '' : ' ' + fill( t.worth, fmt( -row.change ) ) );
 }
 
+// One line per case: a one_each row has a partner line and a both-pets line.
+export function changeLines( row, fmt, t, num ) {
+	if ( row.both === null ) {
+		return [ changeText( row, fmt, t, num ) ];
+	}
+	return [ fill( t.with_partner, changeText( row, fmt, t, num ) ), fill( t.give_both, changeText( row.both, fmt, t, num ) ) ];
+}
+
 function el( tag, text, cls ) {
 	const e = document.createElement( tag );
 	if ( text !== undefined && text !== null ) {
@@ -142,8 +153,6 @@ function init( root ) {
 	const num = ( v ) => formatValue( v, 'int', cfg.locale );
 	const fmt = ( v ) => ( v === null ? '—' : formatValue( v, 'abbr', cfg.locale, cfg.ladder ) );
 	const inputs = [ ...root.querySelectorAll( '[data-rbx-pet]' ) ];
-	const partner = root.querySelector( '[data-rbx-partner]' );
-	const assume = root.querySelector( '[data-rbx-out="assume"]' );
 	const summary = root.querySelector( '[data-rbx-out="summary"]' );
 	const recBody = root.querySelector( '[data-rbx-recipes]' );
 	const missBody = root.querySelector( '[data-rbx-missing]' );
@@ -174,7 +183,6 @@ function init( root ) {
 				}
 			} );
 			window.localStorage.setItem( key, JSON.stringify( names ) );
-			window.localStorage.setItem( key + '-partner', partner && partner.checked ? '1' : '' );
 		} catch ( e ) {
 			// Storage blocked (private window): the planner still works, it just forgets.
 		}
@@ -184,10 +192,6 @@ function init( root ) {
 		let names = null;
 		let any = false;
 		try {
-			if ( partner ) {
-				partner.checked = window.localStorage.getItem( key + '-partner' ) === '1';
-				any = partner.checked;
-			}
 			names = JSON.parse( window.localStorage.getItem( key ) || 'null' );
 		} catch ( e ) {
 			names = null;
@@ -211,11 +215,7 @@ function init( root ) {
 
 	const update = ( announce ) => {
 		const o = owned();
-		const duo = !! ( partner && partner.checked );
-		const r = compute( cfg, o, duo );
-		if ( assume ) {
-			assume.textContent = duo ? t.assume_duo : t.assume_solo;
-		}
+		const r = compute( cfg, o );
 		const sum = r.ready === 0 ? fill( t.none, num( r.total ) ) : fill( t.some, num( r.ready ), num( r.total ) );
 		summary.textContent = sum;
 		recBody.replaceChildren(
@@ -249,15 +249,14 @@ function init( root ) {
 				if ( rec.station ) {
 					ins.append( el( 'span', rec.station, 'rbx-fusion__station' ) );
 				}
-				if ( duo ) {
-					ins.append( el( 'span', { one_each: t.split_one, all_each: t.split_all }[ rec.partner ] || t.split_no, 'rbx-fusion__station' ) );
-				}
+				ins.append( el( 'span', t[ 'split_' + ( rec.partner || 'no' ) ], 'rbx-fusion__station' ) );
 				if ( rec.also ) {
 					ins.append( el( 'span', fill( t.also, rec.also ), 'rbx-fusion__station' ) );
 				}
 				const st = el( 'td', statusText( row, t, num ) );
 				st.dataset.label = t.status;
-				const ch = el( 'td', changeText( row, fmt, t, num ) );
+				const ch = el( 'td' );
+				changeLines( row, fmt, t, num ).forEach( ( line, i ) => ch.append( ...( i ? [ el( 'br' ) ] : [] ), line ) );
 				ch.dataset.label = t.change;
 				tr.append( th, ins, st, ch );
 				return tr;
@@ -304,9 +303,6 @@ function init( root ) {
 
 	for ( const inp of inputs ) {
 		inp.addEventListener( inp.type === 'checkbox' ? 'change' : 'input', () => update( true ) );
-	}
-	if ( partner ) {
-		partner.addEventListener( 'change', () => update( true ) );
 	}
 	const form = root.querySelector( 'form' );
 	form.addEventListener( 'submit', ( e ) => {

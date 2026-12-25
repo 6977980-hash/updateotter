@@ -6,9 +6,10 @@
  * their pen space. Everything comes from the live FUS recipes and the pets' base income and
  * sources, so it follows every import; there is no recipe list in code.
  *
- * "Fuse with a partner" is a choice, off by default. A recipe's `partner_split` says what each player
- * gives (player guides, not the wiki): one_each = one of the ingredients, all_each = all of them;
- * empty = not known, so the recipe stays as if the player gives everything. Each player gets one result.
+ * A recipe's `partner_split` says what each of two players gives (player guides, not the wiki):
+ * one_each = one of the ingredients, all_each = all of them; empty = not known, so the recipe counts
+ * everything as the player's own. Each player gets one result. A one_each row shows both income
+ * changes, each with its own label: with a partner, and when the player gives every ingredient.
  *
  * The server renders the result with nothing ticked; fusion.js recomputes it as the player ticks.
  * compute() here and in fusion.js are twins, checked by tests/fusion-vectors.json in CI.
@@ -85,20 +86,15 @@ final class FusionPlanner {
 		);
 
 		$out  = '<section class="rbx-calc rbx-fusion" id="' . esc_attr( $id ) . '" aria-label="' . esc_attr__( 'Fusion planner', 'rbx-tools' ) . '" data-rbx-fusion>';
-		$partner = '';
-		if ( array_filter( $data['recipes'], static fn( $rec ) => 'one_each' === $rec['partner'] ) ) {
-			$partner = '<div class="rbx-calc__field rbx-calc__field--check"><input type="checkbox" id="' . esc_attr( $id ) . '-partner" value="1" data-rbx-partner aria-describedby="' . esc_attr( $id ) . '-partner-h"> <label for="' . esc_attr( $id ) . '-partner">' . esc_html__( 'I fuse with a partner', 'rbx-tools' ) . '</label></div>'
-				. '<p class="rbx-advisor__hint" id="' . esc_attr( $id ) . '-partner-h">' . esc_html__( 'Player guides say each of you gives pets and each gets a result. The community wiki does not confirm who gives what.', 'rbx-tools' ) . '</p>';
-		}
-		$out .= '<form class="rbx-calc__form" novalidate><fieldset class="rbx-fusion__pets"><legend>' . esc_html__( 'Tick the pets you own', 'rbx-tools' ) . '</legend>' . $fields . '</fieldset>' . $partner
+		$out .= '<form class="rbx-calc__form" novalidate><fieldset class="rbx-fusion__pets"><legend>' . esc_html__( 'Tick the pets you own', 'rbx-tools' ) . '</legend>' . $fields . '</fieldset>'
 			. '<p class="rbx-calc__actions"><button type="reset" class="button button-secondary">' . esc_html__( 'Clear', 'rbx-tools' ) . '</button></p></form>';
 		$out .= '<noscript><p class="rbx-note">' . esc_html__( 'Turn on JavaScript to tick your pets. The tables below show every recipe and what it needs.', 'rbx-tools' ) . '</p></noscript>';
 		$out .= '<div class="rbx-calc__result"><p class="rbx-fusion__summary" data-rbx-out="summary">' . esc_html( self::summary( $r, $t ) ) . '</p></div>';
 		$out .= '<h3>' . esc_html__( 'Fusions and what they need', 'rbx-tools' ) . '</h3>';
-		$out .= '<div class="rbx-table-wrap"><table class="rbx-table rbx-fusion__table"><thead><tr><th scope="col">' . esc_html( $t['result'] ) . '</th><th scope="col">' . esc_html( $t['ingredients'] ) . '</th><th scope="col">' . esc_html( $t['status'] ) . '</th><th scope="col">' . esc_html( $t['change'] ) . '</th></tr></thead><tbody data-rbx-recipes>' . self::recipe_rows( $data, $r, $fmt, $t ) . '</tbody></table></div>';
+		$out .= '<div class="rbx-table-wrap"><table class="rbx-table rbx-fusion__table"><thead><tr><th scope="col">' . esc_html( $t['result'] ) . '</th><th scope="col">' . esc_html( $t['ingredients'] ) . '</th><th scope="col">' . esc_html( $t['status'] ) . '</th><th scope="col">' . esc_html( $t['change'] ) . '</th></tr></thead><tbody data-rbx-recipes>' . self::recipe_rows( $data, $r, $fmt, $t, $owned ) . '</tbody></table></div>';
 		$out .= '<h3>' . esc_html__( 'Pets you still need', 'rbx-tools' ) . '</h3>';
 		$out .= '<div class="rbx-table-wrap"><table class="rbx-table"><thead><tr><th scope="col">' . esc_html( $t['pet'] ) . '</th><th scope="col">' . esc_html( $t['for'] ) . '</th><th scope="col">' . esc_html( $t['income'] ) . '</th><th scope="col">' . esc_html( $t['how'] ) . '</th></tr></thead><tbody data-rbx-missing>' . self::missing_rows( $data, $r, $fmt, $t ) . '</tbody></table></div>';
-		$out .= '<p class="rbx-calc__meta">' . esc_html__( 'Recipes and base incomes come from the community wiki. We have not tested every fusion in the game ourselves. Base income only: mutations and weight are left out. The income change counts the result after it has hatched.', 'rbx-tools' ) . ' <span data-rbx-out="assume">' . esc_html( $t['assume_solo'] ) . '</span></p>';
+		$out .= '<p class="rbx-calc__meta">' . esc_html__( 'Recipes and base incomes come from the community wiki. We have not tested every fusion in the game ourselves. Base income only: mutations and weight are left out. The income change counts the result after it has hatched.', 'rbx-tools' ) . ' ' . esc_html( $t['assume'] ) . '</p>';
 		$out .= '<p class="screen-reader-text" role="status" aria-live="polite" aria-atomic="true" data-rbx-live></p>';
 		$out .= '<script type="application/json" class="rbx-fusion-config">' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script></section>';
 		wp_enqueue_script_module( 'rbx-fusion' );
@@ -177,12 +173,12 @@ final class FusionPlanner {
 	 *
 	 * @param array{pets: array<int, array<string, mixed>>, recipes: array<int, array<string, mixed>>} $data  data().
 	 * @param array<int, int|float>                                                                   $owned Pet index => count.
-	 * @param bool $partner Fuse with a partner: in a one_each recipe the player gives one ingredient, the
-	 *                      partner the other. `give` is that pet (the weakest one owned, or the weakest of
-	 *                      all when none is owned, then `any` is true: either one will do).
-	 * @return array{ready: int, total: int, rows: list<array{recipe: int, ready: bool, times: int, missing: list<array{pet: int, need: int}>, cost: ?float, change: ?float, slots: int, give: ?int, any: bool}>, missing: list<array{pet: int, need: int, for: list<int>}>}
+	 * In a one_each recipe the player gives one ingredient and the partner the other. `give` is that
+	 * pet (the weakest one owned, or the weakest of all when none is owned, then `any` is true: either
+	 * one will do), and `both` is the income change when the player gives every ingredient instead.
+	 * @return array{ready: int, total: int, rows: list<array{recipe: int, ready: bool, times: int, missing: list<array{pet: int, need: int}>, cost: ?float, change: ?float, slots: int, give: ?int, any: bool, both: ?array{change: ?float, slots: int}}>, missing: list<array{pet: int, need: int, for: list<int>}>}
 	 */
-	public static function compute( array $data, array $owned, bool $partner = false ): array {
+	public static function compute( array $data, array $owned ): array {
 		$rows = array();
 		foreach ( $data['recipes'] as $ri => $rec ) {
 			$missing = array();
@@ -205,7 +201,12 @@ final class FusionPlanner {
 			}
 			$give = null;
 			$any  = false;
-			if ( $partner && 'one_each' === ( $rec['partner'] ?? '' ) ) {
+			$both = null;
+			if ( 'one_each' === ( $rec['partner'] ?? '' ) ) {
+				$both = array(
+					'change' => null === $cost || null === $rec['income'] ? null : $rec['income'] - $cost,
+					'slots'  => $slots,
+				);
 				$lack = array_column( $missing, 'pet' );
 				$can  = array_values( array_filter( $rec['inputs'], static fn( $in ) => ! in_array( (int) $in['pet'], $lack, true ) ) );
 				$any  = ! $can;
@@ -235,6 +236,7 @@ final class FusionPlanner {
 				'slots'   => $slots,
 				'give'    => $give,
 				'any'     => $any,
+				'both'    => $both,
 			);
 		}
 		usort(
@@ -343,7 +345,7 @@ final class FusionPlanner {
 	}
 
 	/** @param array<string, mixed> $data data(). @param array<string, mixed> $r compute() result. */
-	private static function recipe_rows( array $data, array $r, callable $fmt, array $t ): string {
+	private static function recipe_rows( array $data, array $r, callable $fmt, array $t, array $owned ): string {
 		$out = '';
 		foreach ( $r['rows'] as $row ) {
 			$rec = $data['recipes'][ $row['recipe'] ];
@@ -354,13 +356,14 @@ final class FusionPlanner {
 			}
 			foreach ( $rec['inputs'] as $in ) {
 				$p     = $data['pets'][ $in['pet'] ];
+				$own   = isset( $miss[ $in['pet'] ] ) ? $t['missing'] : ( null !== $row['give'] && ( $owned[ $in['pet'] ] ?? 0 ) < $in['qty'] ? $t['by_partner'] : $t['have'] );
 				$ins[] = '<li>' . ( $in['qty'] > 1 ? esc_html( number_format_i18n( $in['qty'] ) ) . ' × ' : '' ) . self::link( $p['name'], $p['url'] )
-					. ' <span class="rbx-fusion__' . ( isset( $miss[ $in['pet'] ] ) ? 'no' : 'yes' ) . '">' . esc_html( isset( $miss[ $in['pet'] ] ) ? $t['missing'] : $t['have'] ) . '</span></li>';
+					. ' <span class="rbx-fusion__' . ( isset( $miss[ $in['pet'] ] ) ? 'no' : 'yes' ) . '">' . esc_html( $own ) . '</span></li>';
 			}
 			$out .= '<tr' . ( $row['ready'] ? ' class="is-ready"' : '' ) . '><th scope="row">' . self::link( $rec['name'], $rec['url'] ) . ( null === $rec['income'] ? '' : '<br><span class="rbx-fusion__inc">' . esc_html( sprintf( $t['per_s'], $fmt( $rec['income'] ) ) ) . '</span>' ) . '</th>'
-				. '<td data-label="' . esc_attr( $t['ingredients'] ) . '"><ul class="rbx-fusion__ins">' . implode( '', $ins ) . '</ul>' . ( '' === $rec['station'] ? '' : '<span class="rbx-fusion__station">' . esc_html( $rec['station'] ) . '</span>' ) . ( '' === $rec['also'] ? '' : '<span class="rbx-fusion__station">' . esc_html( sprintf( $t['also'], $rec['also'] ) ) . '</span>' ) . '</td>'
+				. '<td data-label="' . esc_attr( $t['ingredients'] ) . '"><ul class="rbx-fusion__ins">' . implode( '', $ins ) . '</ul>' . ( '' === $rec['station'] ? '' : '<span class="rbx-fusion__station">' . esc_html( $rec['station'] ) . '</span>' ) . '<span class="rbx-fusion__station">' . esc_html( $t[ 'split_' . ( '' === $rec['partner'] ? 'no' : $rec['partner'] ) ] ) . '</span>' . ( '' === $rec['also'] ? '' : '<span class="rbx-fusion__station">' . esc_html( sprintf( $t['also'], $rec['also'] ) ) . '</span>' ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['status'] ) . '">' . esc_html( self::status_text( $row, $t ) ) . '</td>'
-				. '<td data-label="' . esc_attr( $t['change'] ) . '">' . esc_html( self::change_text( $row, $fmt, $t ) ) . '</td></tr>';
+				. '<td data-label="' . esc_attr( $t['change'] ) . '">' . implode( '<br>', array_map( 'esc_html', self::change_lines( $row, $fmt, $t ) ) ) . '</td></tr>';
 		}
 		return $out;
 	}
@@ -380,6 +383,23 @@ final class FusionPlanner {
 		return 1 === $n ? $t['need_1'] : sprintf( $t['need_n'], number_format_i18n( $n ) );
 	}
 
+	/**
+	 * The income change, one line per case: a one_each row has a partner line and a both-pets line.
+	 * Twin of changeLines() in fusion.js.
+	 *
+	 * @param array<string, mixed> $row One compute() row.
+	 * @return list<string>
+	 */
+	public static function change_lines( array $row, callable $fmt, array $t ): array {
+		if ( null === $row['both'] ) {
+			return array( self::change_text( $row, $fmt, $t ) );
+		}
+		return array(
+			sprintf( $t['with_partner'], self::change_text( $row, $fmt, $t ) ),
+			sprintf( $t['give_both'], self::change_text( $row['both'], $fmt, $t ) ),
+		);
+	}
+
 	/** "+4B/s. Frees 1 pen slot." @param array<string, mixed> $row One compute() row. */
 	public static function change_text( array $row, callable $fmt, array $t ): string {
 		$slots = $row['slots'] < 1 ? $t['slot_0'] : ( 1 === $row['slots'] ? $t['slot_1'] : sprintf( $t['slot_n'], number_format_i18n( $row['slots'] ) ) );
@@ -394,10 +414,11 @@ final class FusionPlanner {
 
 	/** @param array<string, mixed> $data data(). @param array<string, mixed> $r compute() result. */
 	private static function missing_rows( array $data, array $r, callable $fmt, array $t ): string {
-		$out = '';
+		$out    = '';
+		$either = array_column( array_filter( $r['rows'], static fn( $row ) => $row['any'] ), 'recipe' );
 		foreach ( $r['missing'] as $m ) {
 			$p    = $data['pets'][ $m['pet'] ];
-			$for  = array_map( static fn( int $ri ) => $data['recipes'][ $ri ]['name'], $m['for'] );
+			$for  = array_map( static fn( int $ri ) => in_array( $ri, $either, true ) ? sprintf( $t['either'], $data['recipes'][ $ri ]['name'] ) : $data['recipes'][ $ri ]['name'], $m['for'] );
 			$out .= '<tr><th scope="row">' . ( $m['need'] > 1 ? esc_html( number_format_i18n( $m['need'] ) ) . ' × ' : '' ) . self::link( $p['name'], $p['url'] ) . '</th>'
 				. '<td data-label="' . esc_attr( $t['for'] ) . '">' . esc_html( implode( ', ', $for ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['income'] ) . '">' . esc_html( null === $p['income'] ? '—' : sprintf( $t['per_s'], $fmt( $p['income'] ) ) ) . '</td>'
@@ -450,10 +471,13 @@ final class FusionPlanner {
 			/* translators: %s: name of a fusion result that needs only one of two pets from the player */
 			'either'      => __( '%s (one of its two pets)', 'rbx-tools' ),
 			'split_no'    => __( 'We do not know who gives which pet here, so this counts both as yours.', 'rbx-tools' ),
-			'split_all'   => __( 'Player guides say each player gives both pets.', 'rbx-tools' ),
-			'split_one'   => __( 'Player guides say each player gives one pet.', 'rbx-tools' ),
-			'assume_solo' => __( 'It assumes you use up all the ingredients yourself and get one result.', 'rbx-tools' ),
-			'assume_duo'  => __( 'With a partner, it counts only the pets you give, and one result for you. Who gives what comes from player guides.', 'rbx-tools' ),
+			'split_all_each' => __( 'Player guides say each player gives both pets and gets their own result.', 'rbx-tools' ),
+			'split_one_each' => __( 'Player guides say each player gives one pet and gets their own result.', 'rbx-tools' ),
+			/* translators: %s: income change and pen slots, "+1.9B/s. Frees no pen slot." */
+			'with_partner' => __( 'With a partner, you give 1 pet: %s', 'rbx-tools' ),
+			/* translators: %s: income change and pen slots, "−3.1B/s. Frees 1 pen slot." */
+			'give_both'   => __( 'If you give both pets: %s', 'rbx-tools' ),
+			'assume'      => __( 'It counts only the pets you give, and one result for you. Who gives which pet comes from player guides; the wiki does not confirm it.', 'rbx-tools' ),
 			'all'         => __( 'You have every pet the fusions need.', 'rbx-tools' ),
 			/* translators: %s: where the result pet also comes from, such as its egg */
 			'also'        => __( 'Without fusing: %s.', 'rbx-tools' ),
