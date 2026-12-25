@@ -111,3 +111,20 @@ test( 'UO2-10: an empty weakest-pet box asks for it and never says the egg does 
 	const y = texts( compute( data, 5000, 1e9, null, false, 10, 0.04 ), t, 'en', null );
 	assert.ok( y.gain.startsWith( 'gain_none' ) );
 } );
+
+test( 'an egg of a biome event is never the egg to hunt, but stays in the table and says so (F3-B)', () => {
+	const surge = { ...egg( 'Surge Egg', 0, 300, 0.2 ), event: 'Tidal Surge' };
+	const jack = { ...egg( 'Surge Jackpot Egg', 0, 900, 0.001 ), event: 'Tidal Surge' };
+	const r = compute( { zones, eggs: [ ...eggs, surge, jack ].sort( order ) }, 0, null, null, false, 10, 0.04 );
+	assert.equal( r.hunt.egg, 'Good A Egg' );
+	assert.equal( r.jackpot.egg, 'Surge Jackpot Egg' );
+	assert.deepEqual( r.rows.slice( 0, 3 ).map( ( e ) => e.egg ), [ 'Surge Jackpot Egg', 'Rare A Egg', 'Surge Egg' ] );
+	const real = new Proxy( {}, { get: ( _, k ) => ( { odds_event: '%1$s, only during a %2$s', one_in: '1 in %s', odds: 'about 1 in %s eggs', jackpot: '%1$s (%4$s)' } )[ k ] || String( k ) } );
+	const x = texts( r, real, 'en', null );
+	assert.equal( x.jackpot, 'Surge Jackpot Egg (about 1 in 1,000 eggs, only during a Tidal Surge)' );
+	assert.equal( x.rows[ 0 ].odds, '1 in 1,000, only during a Tidal Surge' );
+	assert.equal( x.rows[ 1 ].odds, '1 in 100' );
+	// Next biome: its event egg is no egg to hunt either.
+	const n = compute( { zones, eggs: [ { ...egg( 'Surge B Egg', 1, 9000, 0.5 ), event: 'Tidal Surge' }, ...eggs ].sort( order ) }, 0, null, null, false, 10, 0.04 );
+	assert.equal( n.next.hunt.egg, 'Good B Egg' );
+} );

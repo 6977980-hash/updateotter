@@ -69,3 +69,10 @@ test( 'UO2-24: a swap that saves under half a second is no tip and shows "Not so
 	assert.ok( y.best.startsWith( 'best:' ) );
 	assert.equal( y.rows[ 0 ].saved, '1s' );
 } );
+
+test( 'an egg of a biome event is never the tip (F3-B)', () => {
+	const d = { zones, eggs: data.eggs.map( ( e ) => ( e.egg === 'Fast Egg' ? { ...e, event: 'Tidal Surge' } : e ) ) };
+	const r = compute( d, 0, 10000, 10, 0, 5, false, 8, 0.04 );
+	assert.equal( r.best.egg, 'Good Egg' );
+	assert.ok( r.rows.some( ( e ) => e.egg === 'Fast Egg' && e.event === 'Tidal Surge' ) );
+} );

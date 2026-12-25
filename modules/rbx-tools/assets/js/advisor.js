@@ -17,6 +17,7 @@ function row( e, zones, weakest, pass ) {
 		zone: zones[ e.zone ].name,
 		income: e.income,
 		chance: e.chance,
+		event: e.event || '',
 		hatch: e.hatch === null ? null : ( pass ? e.hatch / 2 : e.hatch ),
 		gain: weakest === null ? null : e.income - weakest,
 		times: weakest !== null && weakest > 0 ? e.income / weakest : null,
@@ -41,7 +42,7 @@ export function compute( data, speed, weakest, total, pass, top, common ) {
 	let beats = 0;
 	for ( const e of data.eggs ) {
 		const reach = zones[ e.zone ].speed <= speed;
-		const isCommon = e.chance !== null && e.chance >= common;
+		const isCommon = e.chance !== null && e.chance >= common && ! e.event;
 		if ( ! reach ) {
 			if ( nhunt === null && isCommon && e.zone === next ) {
 				nhunt = e;
@@ -95,6 +96,9 @@ export function compute( data, speed, weakest, total, pass, top, common ) {
 // One placeholder may be written %s (translator convention); it is the first argument.
 const fill = ( s, ...args ) => args.reduce( ( out, a, i ) => out.split( '%' + ( i + 1 ) + '$s' ).join( a ), args.length === 1 ? s.split( '%s' ).join( args[ 0 ] ) : s );
 
+// Adds the biome event an egg needs to a chance. Twin of Advisor::event_odds().
+const eventOdds = ( odds, event, t ) => ( event ? fill( t.odds_event, odds, event ) : odds );
+
 // Text helpers: twins of the private helpers in Advisor.php, so both sides print the same words.
 export function texts( r, t, locale, ladder ) {
 	const fmt = ( v ) => formatValue( v, 'abbr', locale, ladder );
@@ -120,7 +124,7 @@ export function texts( r, t, locale, ladder ) {
 	let jackpot = t.no_jackpot;
 	if ( r.jackpot !== null ) {
 		const j = r.jackpot;
-		jackpot = j.chance === null ? fill( t.jackpot_unknown, j.egg, j.zone, fmt( j.income ) ) : fill( t.jackpot, j.egg, j.zone, fmt( j.income ), odds( j.chance ) );
+		jackpot = j.chance === null ? fill( t.jackpot_unknown, j.egg, j.zone, fmt( j.income ) ) : fill( t.jackpot, j.egg, j.zone, fmt( j.income ), eventOdds( odds( j.chance ), j.event, t ) );
 	}
 	let gain;
 	if ( r.weakest === null ) {
@@ -153,7 +157,7 @@ export function texts( r, t, locale, ladder ) {
 		rarity: e.rarity,
 		zone: e.zone,
 		income: fill( t.per_s, fmt( e.income ) ),
-		odds: e.chance === null ? t.unknown : chanceCell( e.chance ),
+		odds: e.chance === null ? t.unknown : eventOdds( chanceCell( e.chance ), e.event, t ),
 		hatch: e.hatch === null ? t.unknown : formatValue( e.hatch, 'duration', locale ),
 		more: e.gain === null ? '—' : '+' + fmt( e.gain ) + ( e.times !== null ? ' (' + times( e.times ) + ')' : '' ),
 	} ) );

@@ -107,8 +107,9 @@ final class Collection {
 						? self::fill( $t['how_egg_pct'], (string) $egg['name'], Number::format( (float) $c, 'prob', $loc ) )
 						: self::fill( $t['how_egg_odds'], (string) $egg['name'], Number::format( max( 1.0, floor( 1 / (float) $c + 0.5 ) ), 'int', $loc ) ) )
 					: self::fill( $t['how_egg'], (string) $egg['name'] );
+				$how           = Advisor::event_odds( $how, (string) ( $egg['data']['spawn_event'] ?? '' ), $t );
 				$lim = $lim || 'limited' === $bio['status'];
-				if ( ! $lim && 'biome_spawn' === ( $egg['data']['obtain_method'] ?? '' ) ) {
+				if ( ! $lim && 'biome_spawn' === ( $egg['data']['obtain_method'] ?? '' ) && '' === (string) ( $egg['data']['spawn_event'] ?? '' ) ) {
 					// Easier = a biome you reach with less Speed, then the egg that spawns more often.
 					$sp   = is_numeric( $bio['data']['unlock_speed_required'] ?? null ) ? (float) $bio['data']['unlock_speed_required'] : 0.0;
 					$ease = array( $sp, is_numeric( $c ) && (float) $c > 0 ? -(float) $c : 0.0 );
@@ -460,6 +461,8 @@ final class Collection {
 			'how_egg_odds'   => __( 'Egg: %1$s (1 in %2$s eggs)', 'rbx-tools' ),
 			/* translators: 1: egg name, 2: percent, as in "73%" */
 			'how_egg_pct'    => __( 'Egg: %1$s (%2$s of eggs)', 'rbx-tools' ),
+			/* translators: 1: how often an egg spawns, like "1 in 20", 2: a biome event, like "Tidal Surge" */
+			'odds_event'     => __( '%1$s, only during a %2$s', 'rbx-tools' ),
 			/* translators: %s: egg name */
 			'how_egg'        => __( 'Egg: %s', 'rbx-tools' ),
 			/* translators: %s: lab egg name */

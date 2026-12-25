@@ -65,6 +65,7 @@ final class EggLuck {
 				'url'    => $e['url'],
 				'zone'   => $e['zone'],
 				'chance' => $e['chance'],
+				'event'  => $e['event'],
 			),
 			$eggs
 		);
@@ -215,7 +216,7 @@ final class EggLuck {
 				$opts .= ( null === $zone ? '' : '</optgroup>' ) . '<optgroup label="' . esc_attr( $data['zones'][ $e['zone'] ]['name'] ) . '">';
 				$zone  = $e['zone'];
 			}
-			$opts .= '<option value="' . esc_attr( (string) $i ) . '"' . selected( $i, $sel, false ) . '>' . esc_html( $e['egg'] . ' (' . ( $e['chance'] >= Number::PCT_ODDS ? Number::format( $e['chance'], 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ) ) . ')' ) . '</option>';
+			$opts .= '<option value="' . esc_attr( (string) $i ) . '"' . selected( $i, $sel, false ) . '>' . esc_html( $e['egg'] . ' (' . Advisor::event_odds( $e['chance'] >= Number::PCT_ODDS ? Number::format( $e['chance'], 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ), $e['event'], $t ) . ')' ) . '</option>';
 		}
 		$opts .= '</optgroup>';
 		$mopts = '<option value="">' . esc_html( $t['any_colour'] ) . '</option>';
@@ -276,7 +277,7 @@ final class EggLuck {
 			$pet  = '' !== $e['url'] ? '<a href="' . esc_url( $e['url'] ) . '">' . esc_html( $e['pet'] ) . '</a>' : esc_html( $e['pet'] );
 			$rows .= '<tr><th scope="row" class="rbx-cell-name">' . esc_html( $e['egg'] ) . '<span class="rbx-advisor__pet">' . esc_html( $t['hatches'] ) . ' ' . $pet . '</span></th>'
 				. '<td data-label="' . esc_attr( $t['col_biome'] ) . '">' . esc_html( $data['zones'][ $e['zone'] ]['name'] ) . '</td>'
-				. '<td data-label="' . esc_attr( $t['col_each'] ) . '">' . esc_html( self::one_in( $r['p'], $t, $loc ) ) . '</td>'
+				. '<td data-label="' . esc_attr( $t['col_each'] ) . '">' . esc_html( Advisor::event_odds( self::one_in( $r['p'], $t, $loc ), $e['event'], $t ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_50'] ) . '">' . esc_html( self::count( $r['need'][0], $t, $loc ) ) . '</td>'
 				. '<td data-label="' . esc_attr( $t['col_90'] ) . '">' . esc_html( self::count( $r['need'][1], $t, $loc ) ) . '</td></tr>';
 		}
@@ -319,6 +320,8 @@ final class EggLuck {
 			'one_in_pct'     => __( '1 in %1$s (%2$s)', 'rbx-tools' ),
 			/* translators: %s: number of eggs, as in "1 in 25" */
 			'one_in'         => __( '1 in %s', 'rbx-tools' ),
+			/* translators: 1: how often an egg spawns, like "1 in 20", 2: a biome event, like "Tidal Surge" */
+			'odds_event'     => __( '%1$s, only during a %2$s', 'rbx-tools' ),
 			/* translators: %s: number of hatches, as in "1 in 25 hatches" */
 			'one_in_hatches' => __( '1 in %s hatches', 'rbx-tools' ),
 			'egg_one'        => __( '1 egg', 'rbx-tools' ),

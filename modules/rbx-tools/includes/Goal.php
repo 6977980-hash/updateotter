@@ -155,6 +155,7 @@ final class Goal {
 				'zone'   => $data['zones'][ $e['zone'] ]['name'],
 				'income' => $e['income'],
 				'chance' => $e['chance'],
+				'event'  => $e['event'],
 				'hatch'  => null === $e['hatch'] ? null : $hatch,
 				'time'   => $time,
 				'saved'  => null === $now ? null : $now - $time,
@@ -164,7 +165,7 @@ final class Goal {
 		usort( $rows, static fn( $a, $b ) => ( $a['time'] <=> $b['time'] ) ?: ( ( $b['chance'] ?? 0.0 ) <=> ( $a['chance'] ?? 0.0 ) ) ?: strcmp( $a['egg'], $b['egg'] ) );
 		$best = null;
 		foreach ( $rows as $row ) {
-			if ( null !== $row['chance'] && $row['chance'] >= Advisor::COMMON && ( null === $now || $row['time'] < $now ) ) {
+			if ( null !== $row['chance'] && $row['chance'] >= Advisor::COMMON && '' === $row['event'] && ( null === $now || $row['time'] < $now ) ) {
 				$best = $row;
 				break;
 			}
@@ -231,7 +232,7 @@ final class Goal {
 				'url'   => $e['url'],
 				'zone'  => $e['zone'],
 				'income' => self::fill( $t['per_s'], $fmt( $e['income'] ) ),
-				'odds'  => null === $e['chance'] ? $t['unknown'] : ( $e['chance'] >= Number::PCT_ODDS ? Number::format( $e['chance'], 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ) ),
+				'odds'  => null === $e['chance'] ? $t['unknown'] : Advisor::event_odds( $e['chance'] >= Number::PCT_ODDS ? Number::format( $e['chance'], 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $e['chance'] + 0.5 ) ), 'int', $loc ) ), $e['event'], $t ),
 				'hatch' => null === $e['hatch'] ? $t['unknown'] : $span( $e['hatch'] ),
 				'time'  => $span( $e['time'] ),
 				'saved' => null === $e['saved'] ? '—' : ( $e['saved'] >= 0.5 ? $span( $e['saved'] ) : $t['not_sooner'] ),
@@ -289,6 +290,8 @@ final class Goal {
 			'per_s'       => __( '%s/s', 'rbx-tools' ),
 			/* translators: %s: number of eggs, as in "1 in 25" */
 			'one_in'      => __( '1 in %s', 'rbx-tools' ),
+			/* translators: 1: how often an egg spawns, like "1 in 20", 2: a biome event, like "Tidal Surge" */
+			'odds_event'  => __( '%1$s, only during a %2$s', 'rbx-tools' ),
 			'unknown'     => __( 'Unknown', 'rbx-tools' ),
 			'col_egg'     => __( 'Egg', 'rbx-tools' ),
 			'col_income'  => __( 'Base income', 'rbx-tools' ),

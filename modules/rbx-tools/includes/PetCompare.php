@@ -134,6 +134,7 @@ final class PetCompare {
 			$sp   = null;
 			$c    = null;
 			$h    = null;
+			$ev   = '';
 			$how  = $t['how_other'];
 			if ( null !== $zone ) {
 				[ $bio, $egg ] = $zone;
@@ -163,6 +164,13 @@ final class PetCompare {
 			if ( null !== $hunt ) {
 				$c = $hunt['chance'];
 			}
+			// F3-B: an egg of a biome event shows its chance with that event, but it takes no best mark.
+			$ch = $c;
+			if ( null !== $zone && '' !== (string) ( $zone[1]['data']['spawn_event'] ?? '' ) ) {
+				$ev = (string) $zone[1]['data']['spawn_event'];
+				$p1 = $zone[1]['data']['spawn_chance_prob'] ?? null;
+				$ch = is_numeric( $p1 ) && (float) $p1 > 0 ? (float) $p1 : null;
+			}
 			$hv            = null === $hunt ? null : $hunt['value'];
 			$slug          = (string) $rec['slug'];
 			$out[ $slug ]  = array(
@@ -177,7 +185,7 @@ final class PetCompare {
 				'sp'     => $sp,
 				'spt'    => null === $sp ? '—' : ( $sp > 0 ? $fmt( $sp ) : $t['open'] ),
 				'c'      => $c,
-				'ct'     => null === $c ? '—' : ( $c >= Number::PCT_ODDS ? Number::format( $c, 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $c + 0.5 ) ), 'int', $loc ) ) ),
+				'ct'     => null === $ch ? '—' : Advisor::event_odds( $ch >= Number::PCT_ODDS ? Number::format( $ch, 'prob', $loc ) : self::fill( $t['one_in'], Number::format( max( 1.0, floor( 1 / $ch + 0.5 ) ), 'int', $loc ) ), $ev, $t ),
 				'h'      => $h,
 				'ht'     => null === $h ? '—' : Number::format( $h, 'duration', $loc ),
 				'hv'     => $hv,
@@ -362,6 +370,8 @@ final class PetCompare {
 			'how_other'    => __( 'Other (see its page)', 'rbx-tools' ),
 			/* translators: %s: number of eggs, as in "1 in 25" */
 			'one_in'       => __( '1 in %s', 'rbx-tools' ),
+			/* translators: 1: how often an egg spawns, like "1 in 20", 2: a biome event, like "Tidal Surge" */
+			'odds_event'   => __( '%1$s, only during a %2$s', 'rbx-tools' ),
 			/* translators: %s: income */
 			'per_s'        => __( '%s/s', 'rbx-tools' ),
 			/* translators: 1: pet, 2: pet */
