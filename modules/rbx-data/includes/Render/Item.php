@@ -492,7 +492,7 @@ final class Item {
 		$ch = $ds->field_state( $egg, 'spawn_chance_prob' );
 		if ( in_array( $ch['state'], array( 'verified', 'community' ), true ) && is_numeric( $ch['value'] ) ) {
 			/* translators: %s: a biome event, like "Tidal Surge" */
-			$bits[] = ( '' === $event ? esc_html__( 'Spawn chance', 'rbx-data' ) : sprintf( esc_html__( 'Spawn chance during a %s', 'rbx-data' ), esc_html( $event ) ) ) . ': ' . Ui::number( $ds, $ch['value'] + 0, 'prob' );
+			$bits[] = ( '' === $event ? esc_html__( 'Spawn chance', 'rbx-data' ) : sprintf( esc_html__( 'Share of the eggs in a %s', 'rbx-data' ), esc_html( $event ) ) ) . ': ' . Ui::number( $ds, $ch['value'] + 0, 'prob' );
 		}
 		$ht = $ds->field_state( $egg, 'hatch_time_s' );
 		if ( in_array( $ht['state'], array( 'verified', 'community' ), true ) && is_numeric( $ht['value'] ) && $ht['value'] > 0 ) {

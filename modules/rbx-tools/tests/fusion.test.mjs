@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compute, statusText, changeText } from '../assets/js/fusion.js';
+import { compute, statusText, changeText, changeLines } from '../assets/js/fusion.js';
 
 const here = dirname( fileURLToPath( import.meta.url ) );
 const cases = JSON.parse( readFileSync( join( here, 'fusion-vectors.json' ), 'utf8' ) );
 
 for ( const c of cases ) {
 	test( `compute: ${ c.name }`, () => {
-		assert.deepEqual( compute( c.data, c.owned, !! c.partner ), c.expect );
+		assert.deepEqual( compute( c.data, c.owned ), c.expect );
 	} );
 }
 
@@ -31,9 +31,15 @@ test( 'texts', () => {
 	assert.equal( statusText( { ready: false, times: 0, any: true, missing: [ { need: 1 }, { need: 1 } ] }, t, num ), 'ANY' );
 } );
 
-test( 'partner mode with the real recipes: you give one pet for the Aetheron and the Equinox', () => {
-	const real = cases.find( ( c ) => c.name.startsWith( 'real partner 0' ) ).data;
-	const by = ( duo ) => Object.fromEntries( compute( real, [], duo ).rows.map( ( r ) => [ real.recipes[ r.recipe ].name, r.change ] ) );
-	assert.deepEqual( by( false ), { Equinox: -8e8, Aetheron: -3.1e9, Xenorath: 4e9, 'Spirit World Guardian': 5e9 } );
-	assert.deepEqual( by( true ), { Equinox: 5e8, Aetheron: 1.9e9, Xenorath: 4e9, 'Spirit World Guardian': 5e9 } );
+test( 'the real recipes: Aetheron and Equinox show both results, one pet is enough', () => {
+	const real = cases.find( ( c ) => c.name.startsWith( 'real 0' ) ).data;
+	const r = compute( real, [] );
+	const by = Object.fromEntries( r.rows.map( ( x ) => [ real.recipes[ x.recipe ].name, x ] ) );
+	assert.deepEqual( [ by.Aetheron.change, by.Aetheron.slots, by.Aetheron.both ], [ 1.9e9, 0, { change: -3.1e9, slots: 1 } ] );
+	assert.deepEqual( [ by.Equinox.change, by.Equinox.slots, by.Equinox.both ], [ 5e8, 0, { change: -8e8, slots: 1 } ] );
+	assert.deepEqual( [ by.Xenorath.change, by.Xenorath.both, by[ 'Spirit World Guardian' ].change, by[ 'Spirit World Guardian' ].both ], [ 4e9, null, 5e9, null ] );
+	const t = { gain: '+%s', loss: '-%s', slot_0: 'S0', slot_1: 'S1', worth: 'W %s', with_partner: 'P: %s', give_both: 'B: %s' };
+	assert.deepEqual( changeLines( by.Equinox, String, t, String ), [ 'P: +500000000 S0', 'B: -800000000 S1 W 800000000' ] );
+	const own = real.pets.map( ( p ) => ( p.name === 'ArchAngel' ? 1 : 0 ) );
+	assert.equal( compute( real, own ).rows.find( ( x ) => real.recipes[ x.recipe ].name === 'Aetheron' ).ready, true );
 } );
