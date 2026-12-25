@@ -472,11 +472,11 @@ final class FusionPlanner {
 			'either'      => __( '%s (one of its two pets)', 'rbx-tools' ),
 			'split_no'    => __( 'We do not know who gives which pet here, so this counts both as yours.', 'rbx-tools' ),
 			'split_all_each' => __( 'Player guides say each player gives both pets and gets their own result.', 'rbx-tools' ),
-			'split_one_each' => __( 'Player guides say each player gives one pet and gets their own result.', 'rbx-tools' ),
+			'split_one_each' => __( 'Player guides say each player gives one pet and gets their own result. They disagree on whether one player can fuse alone with both pets.', 'rbx-tools' ),
 			/* translators: %s: income change and pen slots, "+1.9B/s. Frees no pen slot." */
 			'with_partner' => __( 'With a partner, you give 1 pet: %s', 'rbx-tools' ),
 			/* translators: %s: income change and pen slots, "−3.1B/s. Frees 1 pen slot." */
-			'give_both'   => __( 'If you give both pets: %s', 'rbx-tools' ),
+			'give_both'   => __( 'If one player gives both pets: %s', 'rbx-tools' ),
 			'assume'      => __( 'It counts only the pets you give, and one result for you. Who gives which pet comes from player guides; the wiki does not confirm it.', 'rbx-tools' ),
 			'all'         => __( 'You have every pet the fusions need.', 'rbx-tools' ),
 			/* translators: %s: where the result pet also comes from, such as its egg */
