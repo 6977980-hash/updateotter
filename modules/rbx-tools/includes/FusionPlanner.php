@@ -87,8 +87,8 @@ final class FusionPlanner {
 		$out  = '<section class="rbx-calc rbx-fusion" id="' . esc_attr( $id ) . '" aria-label="' . esc_attr__( 'Fusion planner', 'rbx-tools' ) . '" data-rbx-fusion>';
 		$partner = '';
 		if ( array_filter( $data['recipes'], static fn( $rec ) => 'one_each' === $rec['partner'] ) ) {
-			$partner = '<div class="rbx-calc__field rbx-calc__field--check"><input type="checkbox" id="' . esc_attr( $id ) . '-partner" value="1" data-rbx-partner aria-describedby="' . esc_attr( $id ) . '-partner-h"> <label for="' . esc_attr( $id ) . '-partner">' . esc_html__( 'I fuse with a partner', 'rbx-tools' ) . '</label>'
-				. '<p class="rbx-advisor__hint" id="' . esc_attr( $id ) . '-partner-h">' . esc_html__( 'Player guides say each of you gives pets and each gets a result. The community wiki does not confirm who gives what.', 'rbx-tools' ) . '</p></div>';
+			$partner = '<div class="rbx-calc__field rbx-calc__field--check"><input type="checkbox" id="' . esc_attr( $id ) . '-partner" value="1" data-rbx-partner aria-describedby="' . esc_attr( $id ) . '-partner-h"> <label for="' . esc_attr( $id ) . '-partner">' . esc_html__( 'I fuse with a partner', 'rbx-tools' ) . '</label></div>'
+				. '<p class="rbx-advisor__hint" id="' . esc_attr( $id ) . '-partner-h">' . esc_html__( 'Player guides say each of you gives pets and each gets a result. The community wiki does not confirm who gives what.', 'rbx-tools' ) . '</p>';
 		}
 		$out .= '<form class="rbx-calc__form" novalidate><fieldset class="rbx-fusion__pets"><legend>' . esc_html__( 'Tick the pets you own', 'rbx-tools' ) . '</legend>' . $fields . '</fieldset>' . $partner
 			. '<p class="rbx-calc__actions"><button type="reset" class="button button-secondary">' . esc_html__( 'Clear', 'rbx-tools' ) . '</button></p></form>';
