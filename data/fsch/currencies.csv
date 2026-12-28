@@ -1,2 +1,2 @@
 id,slug,name,symbol_text,is_premium,status,source_type,source_url,evidence_media_id,source_note,last_verified,verified_by,added_in_update,removed_in_update,change_update_id,slug_history
-FSCH-CUR-0001,c,C$,C$,FALSE,live,community,https://fisch.fandom.com/wiki/C%24,,Fish sell for C$ (coins) on the wiki,2026-11-23,claude,,,,
+FSCH-CUR-0001,c,C$,C$,FALSE,live,community,https://fisch.fandom.com/wiki/Appraiser,,Fish sell for C$ (coins) on the wiki; the wiki has no separate C$ page,2026-12-28,claude,,,,
