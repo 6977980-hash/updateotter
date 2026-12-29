@@ -488,6 +488,7 @@ final class Seo {
 	 * path, `home` for the front page. `{month}` becomes the current month, e.g. October 2026. On a
 	 * codes page it is the month of the newest codes check instead, and is dropped when that check
 	 * is older than the game's freshness window (UO-05), so the title never claims a check nobody did.
+	 * `month_hold` in the same entry keeps an earlier month until its date (held_month()).
 	 */
 	public static function page_seo( string $field ): ?string {
 		if ( is_front_page() ) {
@@ -520,12 +521,27 @@ final class Seo {
 			$game  = Loader::by_folder( $m[1] );
 			$last  = $game ? self::codes_checked( $game ) : '';
 			$fresh = '' !== $last && strtotime( $last . ' 12:00 UTC' ) >= time() - $game->freshness_days() * DAY_IN_SECONDS;
-			$month = $fresh ? Lang::month_year( (int) strtotime( $last . ' 12:00 UTC' ) ) : '';
+			$month = $fresh ? Lang::month_year( self::held_month( (int) strtotime( $last . ' 12:00 UTC' ), $map[ $key ]['month_hold'] ?? null, time() ) ) : '';
 		}
 		if ( '' === $month ) {
 			return trim( (string) preg_replace( '/\s*\(\{month\}\)|\s*\{month\}/', '', $v ) );
 		}
 		return str_replace( '{month}', $month, $v );
+	}
+
+	/**
+	 * Time whose month a codes title shows. A `month_hold` (`{"month": "2026-12", "until":
+	 * "2027-01-15"}`, Ali 2026-12-29) keeps the title on that month while people still search the old
+	 * year; it only holds a later month back and ends by itself at 00:00 UTC on `until`.
+	 *
+	 * @param mixed $hold The entry's `month_hold` value, if any.
+	 */
+	public static function held_month( int $ts, $hold, int $now ): int {
+		if ( ! is_array( $hold ) || ! preg_match( '/^\d{4}-\d{2}$/', (string) ( $hold['month'] ?? '' ) ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $hold['until'] ?? '' ) ) ) {
+			return $ts;
+		}
+		$held = (int) strtotime( $hold['month'] . '-01 12:00 UTC' );
+		return $now < (int) strtotime( $hold['until'] . ' 00:00 UTC' ) && gmdate( 'Y-m', $ts ) > $hold['month'] ? $held : $ts;
 	}
 
 	/** Newest codes check (Y-m-d): the Codes screen log, a code row's dates, or the redeem-box row. */

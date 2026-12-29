@@ -66,6 +66,7 @@
     "description": "Every Steal an Egg mutation with its income multiplier and how to get it, from Silver to Rainbow, Aurora and Frostbite, plus how weight stacks on top."
   },
   "steal-an-egg/codes": {
+    "month_hold": { "month": "2026-12", "until": "2027-01-15", "_why": "Ali 2026-12-29: people still search 'codes 2026' (Google Trends, December 2026; no 2027 searches yet), so {month} stays December 2026 in the title. Ends by itself on the until date (UTC); remove it earlier once 2027 searches show up." },
     "title": "Steal an Egg Codes ({month}): None Yet, Here's Why | UpdateOtter",
     "description": "Are there Steal an Egg codes? We have not confirmed any. When we last checked, the free Speed gift you can claim instead, lookalike games to avoid and where real codes would appear first."
   },
@@ -197,7 +198,7 @@
   },
   "steal-an-egg/guides/halloween-event": {
     "title": "Steal an Egg Halloween Event Guide: Best Pets & Eggs | UpdateOtter",
-    "description": "Steal an Egg Halloween event: times (Part 2 ended 25 Oct), Candy Corn, Souls, Echo's quest, Phantom Express, the Spectral mutation and the best pets."
+    "description": "Steal an Egg Halloween event: times (Part 2 ended 25 Oct 2026), Candy Corn, Souls, Echo's quest, Phantom Express, the Spectral mutation and the best pets."
   },
   "steal-an-egg/guides/winter-event": {
     "title": "Steal an Egg Christmas & Winter Event Guide | UpdateOtter",
@@ -232,6 +233,7 @@
     "description": "Semua mutasi Steal an Egg dengan pengali pendapatannya, pengaruh berat pada pendapatan, dan cara keduanya digabung."
   },
   "id/steal-an-egg/codes": {
+    "month_hold": { "month": "2026-12", "until": "2027-01-15", "_why": "Ali 2026-12-29: people still search 'codes 2026' (Google Trends, December 2026; no 2027 searches yet), so {month} stays December 2026 in the title. Ends by itself on the until date (UTC); remove it earlier once 2027 searches show up." },
     "title": "Kode Steal an Egg ({month}): Belum Ada, Ini Alasannya | UpdateOtter",
     "description": "Apakah ada kode Steal an Egg? Belum ada yang kami pastikan. Kapan terakhir kami cek, hadiah Speed gratis sebagai gantinya, game mirip yang perlu dihindari dan di mana kode asli akan muncul."
   },
