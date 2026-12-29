@@ -69,7 +69,10 @@
     "FSCH-FSH-1265:rarity_id",
     "FSCH-FSH-1265:location_ids",
     "FSCH-FSH-1265:location_text__en",
-    "FSCH-LOC-0145:name"
+    "FSCH-LOC-0145:name",
+    "FSCH-FSH-0259:bait_rule",
+    "FSCH-FSH-0272:bait_rule",
+    "FSCH-FSH-1129:rarity_id"
   ],
   "missing": {}
 }
